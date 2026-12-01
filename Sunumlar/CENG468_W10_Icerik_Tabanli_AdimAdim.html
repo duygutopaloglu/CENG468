@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İçerik Tabanlı Öneri Adım Adım</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+</head>
+<body style="margin:0">
+<style>
+/* W6 Sepet Analizi AdimAdim_v2 ile aynı iskelet: başlık (adım noktaları + sınıfın değiştirdiği ayar), adım gövdesi,
+   altbilgi (Excel/kâğıt görevi + sınıfa soru). Tek açık tema (projeksiyon). Sayılar mono ve hizalı. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --panel:#ffffff; --soft:#f6f7f9; --fg:#17202a; --muted:#5b6673; --line:#d9dee5;
+  --accent:#1f5f8b; --accent-soft:#e3eef7;
+  --keep:#1d7a4f; --keep-soft:#e1f3e9; --drop:#b4362b; --drop-soft:#fbe6e3;
+  --warn:#9a6a00; --warn-soft:#fff2cc; --orange:#c55a11; --orange-soft:#fbe5d6;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 24px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:1.15rem;font-weight:600}
+header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;
+  min-width:34px;height:34px;padding:0 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.dots button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.dots button:focus-visible,.ctl:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.thr{display:flex;align-items:center;gap:10px;margin-left:auto}
+.thr label{font-size:.9rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:0 12px;height:36px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)}
+
+main{padding-block:18px 10px;display:grid;gap:16px}
+.steptitle{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.steptitle .no{font-family:var(--font-mono);font-size:.9rem;color:var(--accent);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.steptitle h2{font-size:1.8rem;font-weight:600;line-height:1.2}
+.steptitle h2 em{font-style:normal;color:var(--muted);font-weight:400;font-size:1.1rem;margin-left:8px}
+.lead{font-size:1.1rem;max-width:75ch;margin:0}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+th.num,td.num{text-align:right;font-family:var(--font-mono)}
+td.c,th.c{text-align:center;font-family:var(--font-mono)}
+td.one{background:var(--orange-soft);color:var(--orange);font-weight:600}
+td.hit{background:var(--keep-soft);color:var(--keep);font-weight:700}
+td.zero{color:#b8c0c8}
+td.val{background:var(--accent-soft);color:var(--accent);font-weight:600}
+td.neg{background:var(--drop-soft);color:var(--drop);font-weight:600}
+td.txt{white-space:normal;min-width:30ch;color:var(--muted);font-size:.95rem}
+tr.sel td{outline:2px solid var(--accent);outline-offset:-2px}
+tr.hi td{background:var(--warn-soft)}
+tr.dim td{color:var(--muted);opacity:.6}
+.q{font-family:var(--font-mono);color:var(--muted)}
+.big{font-size:1.5rem;font-family:var(--font-mono);font-weight:600;margin:0}
+.res{font-family:var(--font-mono);font-weight:600;color:var(--orange)}
+.chip{display:inline-block;background:var(--orange-soft);color:var(--orange);border-radius:999px;padding:2px 10px;font-weight:600;font-size:.9rem}
+.chipb{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:4px 10px;font-weight:500}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.two,.three{grid-template-columns:1fr}}
+.col{display:grid;gap:12px;align-content:start;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:1rem}
+.stats b{font-family:var(--font-mono)}
+.note{border-left:4px solid var(--accent);padding:8px 14px;background:var(--accent-soft);border-radius:0 8px 8px 0;max-width:90ch}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.keep{border-color:var(--keep);background:var(--keep-soft)}
+.note.drop{border-color:var(--drop);background:var(--drop-soft)}
+.yorum{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--soft);display:grid;gap:6px;max-width:95ch}
+.yorum h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.yorum p{margin:0}
+.formula{font-family:var(--font-mono);font-size:.98rem;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto}
+.formula b{color:var(--orange)}
+.formula.hidden{display:none}
+.measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.m{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.m h3{font-size:1rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--fg)}
+.m h3 em{font-style:normal;color:var(--muted);font-weight:400}
+.m .f{font-family:var(--font-mono);font-size:.95rem;color:var(--muted);margin:6px 0}
+.m .v{font-family:var(--font-mono);font-size:1.5rem;font-weight:600}
+.m p{margin:6px 0 0;font-size:.95rem;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.toolbar label{display:inline-flex;align-items:center;gap:6px;font-size:.95rem;color:var(--muted)}
+select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.substeps{display:flex;gap:6px;flex-wrap:wrap}
+.substeps button{appearance:none;font:inherit;font-size:.85rem;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;color:var(--muted)}
+.substeps button.on{background:var(--orange);color:#fff;border-color:var(--orange)}
+.chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;user-select:none;font-weight:500;color:var(--muted);background:var(--soft)}
+.chk.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.chk input{margin:0}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.mini .b{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.mini .b h3{margin-bottom:6px}
+.mini table td,.mini table th{padding:3px 8px;font-size:.9rem}
+.mini .b.now{border-color:var(--orange);background:var(--orange-soft)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:860px){.cols2{grid-template-columns:1fr}}
+.cols2 ul{margin:0;padding-left:20px}
+.cols2 li{margin:4px 0}
+
+footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+.task{display:grid;gap:4px;max-width:75ch}
+.task .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.task .ask{color:var(--accent)}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer}
+.ctl.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctl.reveal{background:var(--warn-soft);border-color:var(--warn)}
+.ctl:disabled{opacity:.4;cursor:default}
+.hint{font-size:.8rem;color:var(--muted)}
+.hidden-result .rv{visibility:hidden}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>İçerik Tabanlı Öneri · adım adım<small>CENG468 · Hafta 10 · 5 gerçek film · 9 tür · defterle aynı sayılar</small></h1>
+  <nav class="dots" id="dots" aria-label="Adımlar"></nav>
+  <div class="thr">
+    <label for="segH">Katalog:</label>
+    <div class="seg" id="seg" role="group" aria-label="Katalog">
+      <button type="button" id="segH" data-h="0" aria-pressed="true">5 film</button>
+      <button type="button" data-h="1">+ "Her Şey"</button>
+    </div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  <div class="task" id="task"></div>
+  <div class="nav">
+    <span class="hint">← → adım · Boşluk: sonucu göster</span>
+    <button type="button" class="ctl" id="prev">← Önceki</button>
+    <button type="button" class="ctl reveal" id="reveal">Sonucu göster</button>
+    <button type="button" class="ctl primary" id="next">Sonraki →</button>
+  </div>
+</footer>
+</div>
+
+<script>
+// ---------- Veri: MovieLens ml-latest-small movies.csv, movieId 1, 2, 6, 7, 10; bu beş filmde geçen 9 tür ----------
+const TUR = ["Action","Adventure","Animation","Children","Comedy","Crime","Fantasy","Romance","Thriller"];
+const FILMLER = ["Toy Story","Jumanji","Heat","Sabrina","GoldenEye"];
+const FILM = {
+  "Toy Story":[0,1,1,1,1,0,1,0,0],   // Adventure|Animation|Children|Comedy|Fantasy
+  "Jumanji":  [0,1,0,1,0,0,1,0,0],   // Adventure|Children|Fantasy
+  "Heat":     [1,0,0,0,0,1,0,0,1],   // Action|Crime|Thriller
+  "Sabrina":  [0,0,0,0,1,0,0,1,0],   // Comedy|Romance
+  "GoldenEye":[1,1,0,0,0,0,0,0,1],   // Action|Adventure|Thriller
+};
+const GENRES_RAW = {"Toy Story":"Adventure|Animation|Children|Comedy|Fantasy","Jumanji":"Adventure|Children|Fantasy","Heat":"Action|Crime|Thriller","Sabrina":"Comedy|Romance","GoldenEye":"Action|Adventure|Thriller"};
+const HERSEY = [1,1,1,1,1,1,1,1,1];
+// Eski W8 slaytındaki film × kelime sayım matrisi (sütun adları temsilî)
+const KEL = ["detective","war","love","space"];
+const MET = {"Film 1":[1,2,0,4],"Film 2":[5,1,3,3],"Film 3":[3,5,3,2],"Film 4":[3,5,4,1]};
+const VE  = [9,8,10,9];             // "the" sütunu: her açıklamada çok geçen kelime (kurgu)
+
+// ---------- Yardımcılar ----------
+const dot = (a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const norm = a=>Math.sqrt(a.reduce((s,v)=>s+v*v,0));
+const cos = (a,b)=>{const n=norm(a)*norm(b);return n?dot(a,b)/n:0};
+const euc = (a,b)=>Math.sqrt(a.reduce((s,v,i)=>s+(v-b[i])*(v-b[i]),0));
+const f3 = x => (Math.round(x*1000)/1000).toFixed(3).replace(".",",").replace("-","−");
+const f2 = x => (Math.round(x*100)/100).toFixed(2).replace(".",",").replace("-","−");
+const fS = x => Number.isInteger(x) ? String(x) : f2(x);        // tablo hücresi
+const ve = arr => arr.length<=1 ? arr.join("") : arr.slice(0,-1).join(", ") + " ve " + arr[arr.length-1];
+const sum = a => a.reduce((s,x)=>s+x,0);
+const ACC = {"Toy Story":"Toy Story'yi","Jumanji":"Jumanji'yi","Heat":"Heat'i","Sabrina":"Sabrina'yı","GoldenEye":"GoldenEye'ı","Her Şey":"Her Şey'i"};   // -i hâli
+const ABL = {"Toy Story":"Toy Story'den","Jumanji":"Jumanji'den","Heat":"Heat'ten","Sabrina":"Sabrina'dan","GoldenEye":"GoldenEye'dan","Her Şey":"Her Şey'den"}; // -den hâli
+const acc = n => ACC[n]||n+"'i", abl = n => ABL[n]||n+"'den";
+
+// ---------- Durum ----------
+let step = 0, H = 0, revealed = false;
+let state = { A:"Toy Story", B:"Jumanji", sub:0, liked:{"Toy Story":1,"Jumanji":1,"Heat":0,"Sabrina":0,"GoldenEye":0},
+              puan:{"Toy Story":5,"Jumanji":4,"Heat":2,"Sabrina":0,"GoldenEye":0}, mA:"Film 3", mB:"Film 4", ve:0 };
+try {
+  const s = JSON.parse(localStorage.getItem("icerik_state")||"{}");
+  if (s.step>=0) step = s.step; if (s.H===0||s.H===1) H = s.H;
+  if (s.state) state = Object.assign(state, s.state);
+} catch(e){}
+const save = () => { try { localStorage.setItem("icerik_state", JSON.stringify({step,H,state})); } catch(e){} };
+
+const katalog = () => H ? FILMLER.concat(["Her Şey"]) : FILMLER.slice();
+const vek = ad => ad==="Her Şey" ? HERSEY : FILM[ad];
+const fixSel = () => { if(!H){ if(state.A==="Her Şey") state.A="Toy Story"; if(state.B==="Her Şey") state.B="Jumanji"; } if(state.B===state.A) state.B = katalog().find(n=>n!==state.A); };
+
+// ---------- Ekranlar ----------
+const STEPS = [
+  { no:"Adım 0", tr:"Sorun: dün eklenen film", en:"cold start · new item", reveal:false },
+  { no:"Adım 1", tr:"İçeriği tabloya çevir", en:"item profile · one-hot", reveal:true },
+  { no:"Adım 2", tr:"Sezgiyle: ortak türleri say", en:"overlap count", reveal:true },
+  { no:"Adım 3", tr:"Kosinüs benzerliği: dört işlem", en:"cosine similarity", reveal:true },
+  { no:"Adım 4", tr:"Neden uzaklık değil, açı?", en:"Euclidean vs cosine", reveal:true },
+  { no:"Adım 5", tr:"Filme öneri: en benzerleri sırala", en:"item-to-item ranking", reveal:true },
+  { no:"Adım 6", tr:"Kullanıcıya öneri: profil = ortalama", en:"user profile", reveal:true },
+  { no:"Adım 7", tr:"Puan varsa: ortalamayı çıkar", en:"mean-centered profile", reveal:true },
+  { no:"Adım 8", tr:"Tür değil metin olsaydı", en:"bag of words · TF-IDF", reveal:true },
+  { no:"Özet", tr:"Ne zaman işe yarar, ne zaman yaramaz?", en:"content-based filtering", reveal:false },
+];
+
+const $ = s => document.querySelector(s);
+const rv = v => `<span class="rv">${v}</span>${revealed?"":'<span class="q" aria-hidden="true">?</span>'}`;
+const rvTxt = v => `<span class="rv">${v}</span>`;
+const yorum = (title, lines) => `<div class="yorum rv"><h3>${title}</h3>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join("")}</div>`;
+const sel = (id, val, exclude) => `<select id="${id}">${katalog().filter(n=>n!==exclude).map(n=>`<option ${n===val?"selected":""}>${n}</option>`).join("")}</select>`;
+
+// 0/1 tür tablosu; hideCells: hücreleri gizle (tahmin), hit: yeşil vurgulanacak sütunlar, extra: sağ sütun
+function turTablo(rows, opts={}){
+  let h = `<div class="panel scroll"><table><thead><tr><th>${opts.first||"Film"}</th>${TUR.map(c=>`<th class="c">${c}</th>`).join("")}${opts.extra?`<th class="num">${opts.extra}</th>`:""}</tr></thead><tbody>`;
+  for(const [ad,v] of rows){
+    const cls = opts.sel && opts.sel.includes(ad) ? ' class="sel"' : (opts.dim && opts.dim.includes(ad) ? ' class="dim"' : '');
+    h += `<tr${cls}><td>${ad}${opts.raw?` <span class="q">(${GENRES_RAW[ad]||"9 türün 9'u"})</span>`:""}</td>`;
+    h += v.map((x,i)=>{
+      const c = x===0 ? "zero" : (x<0 ? "neg" : (opts.hit && opts.hit[i] ? "hit" : (Number.isInteger(x) ? "one" : "val")));
+      const hide = opts.hideCells && !revealed;
+      return `<td class="c ${hide?'':c}">${hide ? '<span class="q">?</span>' : `<span class="rv">${fS(x)}</span>`}</td>`;
+    }).join("");
+    if(opts.extra) h += `<td class="num">${opts.extraFn(ad,v)}</td>`;
+    h += `</tr>`;
+  }
+  return h + `</tbody></table></div>`;
+}
+
+function render(){
+  fixSel();
+  const S = STEPS[step];
+  $("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" data-i="${i}" ${i===step?'aria-current="step"':''} title="${s.tr}">${i===STEPS.length-1?"Σ":i}</button>`).join("");
+  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h===H)));
+  $("#prev").disabled = step===0; $("#next").disabled = step===STEPS.length-1;
+  $("#reveal").hidden = !S.reveal;
+  $("#reveal").textContent = revealed ? "Sonucu gizle" : "Sonucu göster";
+
+  let body = "", task = "";
+  const head = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}<em>${S.en}</em></h2></div>`;
+
+  // ---------- Adım 0 ----------
+  if(step===0){
+    body = `<p class="lead">Kataloğa dün yeni bir film girdi: <span class="chip">0 izlenme · 0 puan · 0 sepet</span>. Çok satanlar listesi (W5) onu öneremez: izlenme yok. Sepet kuralı (W6) öneremez: hiçbir sepette yok. MovieLens'te böyle <b>18 film</b> var.</p>
+    <div class="two">
+      <div class="panel"><h3>Elimizde ne var?</h3><p>Yalnız filmin kendisi: türü, açıklaması, yönetmeni, oyuncuları. Yani <b>içeriği</b>. Bir de öneri alacak kişinin kendi beğenileri. Başka kimsenin verisi yok ve gerekmeyecek.</p></div>
+      <div class="panel"><h3>Yöntemin tek cümlesi</h3><p><b>Beğendiğin filme içerik olarak benzeyen filmi öner.</b> Bunun için iki şey gerek: içeriği <b>sayıya</b> çevirmek ve iki sayı dizisinin <b>benzerliğini</b> ölçmek. Bugünkü bütün adımlar bu ikisi.</p></div>
+    </div>
+    <div class="mini">
+      <div class="b"><h3>Sepet analizi (W6) · fatura × ürün</h3><table><tr><th></th><th class="c">çay</th><th class="c">fincan</th><th class="c">mum</th></tr><tr><td>F1</td><td class="c one">1</td><td class="c one">1</td><td class="c zero">0</td></tr><tr><td>F2</td><td class="c zero">0</td><td class="c one">1</td><td class="c one">1</td></tr></table><p class="q" style="margin:6px 0 0">Kim neyi <b>birlikte</b> aldı?</p></div>
+      <div class="b now"><h3>Bugün · film × özellik</h3><table><tr><th></th><th class="c">Action</th><th class="c">Comedy</th><th class="c">…</th></tr><tr><td>Toy Story</td><td class="c zero">0</td><td class="c one">1</td><td class="c">…</td></tr><tr><td>Heat</td><td class="c one">1</td><td class="c zero">0</td><td class="c">…</td></tr></table><p class="q" style="margin:6px 0 0">Film <b>neye benziyor</b>?</p></div>
+      <div class="b"><h3>Haftaya · kullanıcı × film</h3><table><tr><th></th><th class="c">Toy Story</th><th class="c">Heat</th><th class="c">…</th></tr><tr><td>Ayşe</td><td class="c one">5</td><td class="c zero">?</td><td class="c">…</td></tr><tr><td>Ali</td><td class="c one">4</td><td class="c one">2</td><td class="c">…</td></tr></table><p class="q" style="margin:6px 0 0">Kim <b>kime</b> benziyor?</p></div>
+    </div>
+    <div class="note">Üç yöntem, üç tablo. Sepet analizi de "benzer ürün" buluyordu ama <b>birlikte alınma</b>ya bakıyordu; bugün ürünün <b>kendi özelliğine</b> bakacağız. Haftaya tablo yine değişecek.</div>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 0 · Bir arkadaşınıza film önerirken sorduğunuz üç soruyu yazın. Hangisi filmin kendisiyle, hangisi başka insanlarla ilgili?</span><span class="ask">Sınıfa: Bu yeni filmi kim, neye bakarak önerebilir?</span>`;
+  }
+
+  // ---------- Adım 1 ----------
+  if(step===1){
+    const rows = FILMLER.map(n=>[n,FILM[n]]);
+    body = `<p class="lead">movies.csv'de tür bir metin: <span class="q">Adventure|Animation|Children|Comedy|Fantasy</span>. Her türü bir <b>sütun</b> yapıyoruz: film o türdeyse <b>1</b>, değilse <b>0</b>. Toy Story'nin satırı artık dokuz sayı. Buna <b>öğe profili</b> (item profile) diyoruz.</p>
+    ${turTablo(rows,{raw:true, hideCells:true, extra:"Tür sayısı", extraFn:(a,v)=>rv(sum(v))})}
+    <div class="formula">Kodda: filmler["genres"].str.get_dummies("|")   ·   Excel: her hücreye elle 0/1 (ya da =EĞER(EHATALIYSA(MBUL(C$1;$B2));0;1))</div>
+    <div class="two">
+      ${yorum("Okuması", [
+        `Tür sayıları: ${FILMLER.map(n=>`${n} ${sum(FILM[n])}`).join(", ")}. Gerçek veride 19 tür sütunu (+ "(no genres listed)") var; burada bu beş filmde geçen dokuzu. İkisinde de 0 olan sütun hiçbir hesabı değiştirmez: 9 tür mü 20 tür mü, fark etmez.`,
+        `3. haftadaki cümle: "kosinüs benzerliği sayısal vektör ister." Nominal bilgi (tür adı) işte böyle sayısal vektör oldu: bire bir kodlama (one-hot encoding).`,
+      ])}
+      <div class="note">Yönetmen adı da aynı yolla girer: her yönetmen bir sütun. Açıklama metni de: her kelime bir sütun (Adım 8). Hepsi "film = bir satır sayı".</div>
+    </div>`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 1 · 5 satır × 9 sütun 0/1 tablosunu yazın; sağa tür sayısı sütunu (=TOPLA) ekleyin.</span><span class="ask">Sınıfa (sonucu açmadan): Hangi iki filmin en çok ortak türü var? Tahmininizi not edin.</span>`;
+  }
+
+  // ---------- Adım 2 ----------
+  if(step===2){
+    const A = vek(state.A);
+    const rows = katalog().map(n=>[n,vek(n)]);
+    const others = katalog().filter(n=>n!==state.A).map(n=>({n, o:dot(A,vek(n))})).sort((x,y)=>y.o-x.o);
+    const hit = A.map(x=>x===1);
+    body = `<p class="lead">Formül yok. Seçili filmin satırıyla her satırı karşılaştırıp <b>ikisinde de 1 olan</b> sütunları sayıyoruz. Yeşil sütunlar seçili filmin türleri.</p>
+    <div class="toolbar"><label>Hangi filme benzeyen? ${sel("selA", state.A)}</label><span class="hint">Sağ üstten kataloğa kurgu "Her Şey" filmini (9 türün 9'u işaretli) ekleyip tuzağı görün.</span></div>
+    ${turTablo(rows,{sel:[state.A], hit, extra:`${state.A} ile ortak`, extraFn:(n,v)=>n===state.A?'<span class="q">—</span>':rv(dot(A,v))})}
+    <div class="formula">Ortak tür = Σ aᵢ·bᵢ (iki 0/1 satırını çarpıp topla)   ·   Excel: =TOPLA.ÇARPIM($C$2:$K$2; C3:K3)   ·   Kodda: (mini * mini.loc["${state.A}"]).sum(axis=1)</div>
+    ${yorum("Okuması", [
+      `${state.A} ile en çok ortak tür: ${others[0].n} (${others[0].o}). Sıra: ${others.map(r=>`${r.n} ${r.o}`).join(" · ")}.`,
+      others.filter(r=>r.o===0).length ? `${ve(others.filter(r=>r.o===0).map(r=>r.n))} ile hiç ortak tür yok: bu ölçüye göre benzerlik 0.` : ``,
+      H ? (state.A==="Her Şey" ? `<b>Tuzak, tersten:</b> "Her Şey" herkesle o filmin bütün türlerini paylaşır; ona göre en benzer film yalnızca en çok türü olan filmdir (${others[0].n}). Ortak sayı filmin kendisini değil, tür sayısını ölçüyor.` : `<b>Tuzak:</b> "Her Şey" ${state.A} ile ${dot(A,HERSEY)} ortak türe sahip ve herkesi geçti. Ama aynı film Heat'e de, Sabrina'ya da "en benzer" çıkar: çok türü olan film herkesle çok ortak tür paylaşır. Sayıyı neye bölmeli?`) : `Şimdilik adil görünüyor. Kataloğa "Her Şey" filmini ekleyince ne olur?`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 2 · ${state.A} satırını sabitleyip (TOPLA.ÇARPIM) diğer dört satırla ortak tür sayısını alın.</span><span class="ask">Sınıfa: Ortak tür saymak adil mi? "Her Şey" filmi neden hep üstte?</span>`;
+  }
+
+  // ---------- Adım 3 ----------
+  if(step===3){
+    const A=vek(state.A), B=vek(state.B);
+    const prod = A.map((x,i)=>x*B[i]);
+    const hit = prod.map(x=>x===1);
+    const nA=sum(A), nB=sum(B), pay=dot(A,B), rA=Math.sqrt(nA), rB=Math.sqrt(nB), payda=rA*rB, sonuc=payda?pay/payda:0;
+    const s = revealed ? 3 : state.sub;
+    const subs = ["1 · Çarp","2 · Topla (pay)","3 · Uzunluklar (payda)","4 · Böl"].map((t,i)=>`<button type="button" class="${i<=s?"on":""}" data-sub="${i}">${t}</button>`).join("");
+    body = `<p class="lead">Ortak sayıyı iki filmin <b>uzunluğuna</b> bölüyoruz. Uzunluk = √(tür sayısı). Çok türlü film çok ortak tür bulur ama uzunluğu da büyüktür; bölünce avantajı gider. Sonuç 0 (hiç ortak yok) ile 1 (aynı tür kümesi) arasında.</p>
+    <div class="toolbar"><label>Film A ${sel("selA", state.A)}</label><label>Film B ${sel("selB", state.B, state.A)}</label><div class="substeps">${subs}</div></div>
+    ${turTablo([[state.A,A],[state.B,B],["A × B",prod]],{sel:["A × B"], hit})}
+    <div class="two">
+      <div class="panel"><h3>Hesap</h3>
+        <div class="formula">1 · Her sütunda A ile B'yi çarp. Yalnız <b>ikisinde de 1</b> olan sütun 1 kalır (yeşil).</div>
+        <div class="formula ${s>=1?"":"hidden"}">2 · Çarpımları topla = ortak tür sayısı = <b>pay</b> = ${prod.join(" + ")} = <b>${pay}</b></div>
+        <div class="formula ${s>=2?"":"hidden"}">3 · ‖${state.A}‖ = √${nA} = <b>${f3(rA)}</b> · ‖${state.B}‖ = √${nB} = <b>${f3(rB)}</b> · payda = ${f3(rA)} × ${f3(rB)} = <b>${f3(payda)}</b></div>
+        <div class="formula ${s>=3?"":"hidden"}">4 · kosinüs = pay / payda = ${pay} / ${f3(payda)} = <span class="res" style="font-size:1.4rem">${f3(sonuc)}</span></div>
+      </div>
+      <div class="col">
+        <div class="formula">cos(a, b) = Σ aᵢbᵢ / ( √Σaᵢ² · √Σbᵢ² )<br>Excel: =TOPLA.ÇARPIM(C2:K2;C3:K3) / (KAREKÖK(TOPKARE(C2:K2)) * KAREKÖK(TOPKARE(C3:K3)))<br>Kodda: (a*b).sum() / (np.sqrt((a**2).sum()) * np.sqrt((b**2).sum()))</div>
+        ${yorum("Okuması", [
+          `Uzunluk neden √(tür sayısı)? Pisagor: √(1²+1²+…) = √(1'lerin sayısı). Dokuz türü de 1 olan "Her Şey" filminin uzunluğu √9 = 3.`,
+          `Toy Story–Jumanji: 3 / (√5·√3) = 3 / 3,873 = <b>0,775</b>. "Her Şey"–Toy Story: 5 / (√5·√9) = 5 / 6,708 = <b>0,745</b>: Jumanji'nin gerisine düştü. Adım 2'deki tuzak çözüldü.`,
+          `3. haftada söz vermiştik: "kosinüs ve iç çarpım öneri sistemlerinin temel araçları." Pay o iç çarpım.`,
+          `Toy Story'den Fantasy silinirse: Toy Story 4 tür, Jumanji yine 3 tür; pay 3 → 2, payda √4·√3 = 3,464 → 2 / 3,464 = <b>0,577</b>: azalır. Ortak bir tür hem payı hem paydayı büyütür; paydaki etkisi daha büyüktür.`,
+        ])}
+      </div>
+    </div>`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 3 · ${state.A}–${state.B} için pay, iki uzunluk ve bölümü ayrı hücrelerde hesaplayın; sonra tek formülle (TOPLA.ÇARPIM / KAREKÖK·TOPKARE) doğrulayın.</span><span class="ask">Sınıfa (sonucu açmadan): Toy Story'den Fantasy türünü silsek Jumanji ile benzerlik artar mı, azalır mı?</span>`;
+  }
+
+  // ---------- Adım 4 ----------
+  if(step===4){
+    const A = vek(state.A);
+    const rows = katalog().filter(n=>n!==state.A).map(n=>({n, e:euc(A,vek(n)), c:cos(A,vek(n))}));
+    const byE = [...rows].sort((x,y)=>x.e-y.e), byC = [...rows].sort((x,y)=>y.c-x.c);
+    const A3 = A.map(x=>3*x);
+    body = `<p class="lead">Benzerliği düz <b>uzaklıkla</b> da ölçebilirdik: iki satırın farklarının karelerini topla, kök al (Öklid). Aynı beş filmde iki ölçü aynı sırayı verir mi? Bir de ${state.A}'nin <b>üç kez etiketlenmiş</b> kopyasını ekleyelim: her 1 yerine 3.</p>
+    <div class="toolbar"><label>Hangi filme göre? ${sel("selA", state.A)}</label></div>
+    <div class="two">
+      <div class="panel scroll"><h3>${state.A} ile …</h3><table><thead><tr><th>Film</th><th class="num">Öklid uzaklığı</th><th class="num">Kosinüs</th></tr></thead><tbody>
+        ${rows.map(r=>`<tr><td>${r.n}</td><td class="num">${rv(f3(r.e))}</td><td class="num">${rv(f3(r.c))}</td></tr>`).join("")}
+        <tr class="hi"><td>${state.A} × 3 <span class="q">(${A3.join(",")})</span></td><td class="num">${rv(f3(euc(A,A3)))}</td><td class="num">${rv(f3(cos(A,A3)))}</td></tr>
+      </tbody></table></div>
+      <div class="col">
+        <div class="formula">Öklid: d(a, b) = √Σ(aᵢ − bᵢ)²   ·   Excel: =KAREKÖK(TOPXEY2(C2:K2;C3:K3))   ·   Kodda: np.sqrt(((a-b)**2).sum())</div>
+        ${yorum("Okuması", [
+          `Öklid'e göre en yakın (küçük uzaklık): ${byE.map(r=>`${r.n} ${f3(r.e)}`).join(" · ")}.`,
+          `Kosinüse göre en benzer (büyük değer): ${byC.map(r=>`${r.n} ${f3(r.c)}`).join(" · ")}.`,
+          byE.map(r=>r.n).join()===byC.map(r=>r.n).join() ? `Bu filmde iki sıra aynı; fark kopyada çıkıyor.${(()=>{const f=katalog().find(n=>{const v=vek(n); const o=katalog().filter(m=>m!==n); const e1=[...o].sort((x,y)=>euc(v,vek(x))-euc(v,vek(y))).join(); const c1=[...o].sort((x,y)=>cos(v,vek(y))-cos(v,vek(x))).join(); return e1!==c1;}); return f?` ${acc(f)} seçince iki sıra ayrışır.`:``})()}` : `Sıralar farklı: aynı veride iki ölçü başka cevap veriyor (ör. Öklid ${acc(byE[2].n)} ${abl(byE[3].n)} yakın sayıyor, kosinüs tersini). Ölçü seçimi bir karardır.`,
+          `<b>Kopya:</b> ${state.A} × 3 aynı tür karışımı, yalnız "daha çok" etiketlenmiş. Öklid ${f3(euc(A,A3))} ile onu en uzak sayıyor; kosinüs 1,000: aynı yön. Uzunluk bilgi değilse açıya bak.`,
+        ])}
+      </div>
+    </div>
+    <div class="note">Tür sayısı farklı iki filmi (ya da uzun–kısa iki açıklama metnini) karşılaştırırken bu fark belirleyici olur. Kosinüs satırın uzunluğunu değil yönünü ölçer; bu yüzden metinde standart ölçü odur.</div>`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 4 · ${state.A} satırının 3 katını yeni satır yapın; Öklid (TOPXEY2) ve kosinüs hesaplayın.</span><span class="ask">Sınıfa (sonucu açmadan): Öklid'e göre ${state.A} kendi 3 kat kopyasına mı yakın, en benzer filme mi?</span>`;
+  }
+
+  // ---------- Adım 5 ----------
+  if(step===5){
+    const A = vek(state.A);
+    const rows = katalog().filter(n=>n!==state.A).map(n=>({n, o:dot(A,vek(n)), c:cos(A,vek(n)), e:euc(A,vek(n))}));
+    const byO=[...rows].sort((x,y)=>y.o-x.o), byC=[...rows].sort((x,y)=>y.c-x.c), byE=[...rows].sort((x,y)=>x.e-y.e);
+    const li = (arr,key,fmt)=>`<table><thead><tr><th>#</th><th>Film</th><th class="num">${key}</th></tr></thead><tbody>${arr.map((r,i)=>`<tr class="${i===0?'hi':''}"><td class="q">${i+1}</td><td>${r.n}</td><td class="num">${rv(fmt(r))}</td></tr>`).join("")}</tbody></table>`;
+    const ties = byC.filter(r=>Math.abs(r.c-byC[0].c)<1e-9).length;
+    body = `<p class="lead">"${acc(state.A)} beğendiysen şunlara bak" listesi: ${state.A} ile her filmin benzerliğini hesapla, büyükten küçüğe sırala, filmin kendisini düşür, ilk N'i göster. Üç ölçü, üç liste.</p>
+    <div class="toolbar"><label>Hangi filme benzeyen? ${sel("selA", state.A)}</label></div>
+    <div class="three">
+      <div class="panel"><h3>Ortak tür sayısına göre</h3>${li(byO,"Ortak",r=>r.o)}</div>
+      <div class="panel"><h3>Kosinüse göre</h3>${li(byC,"Kosinüs",r=>f3(r.c))}</div>
+      <div class="panel"><h3>Öklid'e göre (küçük önce)</h3>${li(byE,"Uzaklık",r=>f3(r.e))}</div>
+    </div>
+    ${yorum("Okuması", [
+      `Kosinüs listesinin başı: ${byC[0].n} (${f3(byC[0].c)})${ties>1?` — ama ${ties} film aynı değerde: aralarında sıra yok.`:`.`}`,
+      `Gerçek veride (9.737 film) Toy Story'nin beş türünü birebir taşıyan <b>12 film</b> var; hepsinin kosinüsü 1,00 ve hepsi çocuk animasyonu. Yalnız türle aralarında ayrım yapılamaz; sıra ancak ek bir ölçütle bozulur (ör. puan sayısı: Monsters, Inc. 132, Toy Story 2 97, Antz 45). Bu bir karardır, veri söylemez.`,
+      `Defterde aynı satır: cosine_similarity(turler.values[[i]], turler.values) → skor.drop(ad).nlargest(10).`,
+    ])}
+    <div class="formula">Kodda: skor = pd.Series(cosine_similarity(turler.values[[i]], turler.values)[0], index=turler.index); skor.drop("${state.A}").nlargest(10)</div>`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 5 · Kosinüs sütununu büyükten küçüğe sıralayın (SIRALA ya da elle); ilk 2 öneri.</span><span class="ask">Sınıfa: Bu liste ${acc(state.A)} beğenen birine gösterilse yeni bir şey keşfeder mi?</span>`;
+  }
+
+  // ---------- Adım 6 ----------
+  if(step===6){
+    const liked = FILMLER.filter(n=>state.liked[n]);
+    const n = liked.length;
+    const prof = TUR.map((_,i)=> n ? sum(liked.map(f=>FILM[f][i]))/n : 0);
+    const cands = FILMLER.filter(f=>!state.liked[f]);
+    const pn = norm(prof);
+    const cand = cands.map(f=>{const v=FILM[f]; const d=dot(prof,v); const nv=norm(v); return {f,d,nv,c:(pn&&nv)?d/(pn*nv):0}}).sort((x,y)=>y.c-x.c);
+    const chk = FILMLER.map(f=>`<label class="chk ${state.liked[f]?'on':''}"><input type="checkbox" data-u="${f}" ${state.liked[f]?'checked':''}>${f}</label>`).join(" ");
+    const rows = liked.map(f=>[f,FILM[f]]).concat([["Profil (ortalama)", prof]]);
+    body = `<p class="lead">Şimdiye kadar "bu filme benzeyen" dedik. Asıl soru "bu <b>kullanıcıya</b> ne önerelim?" Kullanıcıyı da bir satır sayıya çeviriyoruz: beğendiği filmlerin satırlarının <b>ortalaması</b>. Buna <b>kullanıcı profili</b> (user profile) ya da "hayalî film" diyoruz; adaylarla kosinüsü aynı dört işlemle alınır.</p>
+    <div class="toolbar"><span class="hint">Kullanıcının beğendiği filmler:</span>${chk}</div>
+    ${n ? turTablo(rows,{sel:["Profil (ortalama)"]}) : `<div class="note drop">En az bir film işaretleyin.</div>`}
+    <div class="two">
+      <div class="panel"><h3>Profil ile her aday arasında kosinüs</h3>
+        ${cand.length ? cand.map(r=>`<div class="formula">${r.f}: pay = ${f3(r.d)} · ‖profil‖ = ${f3(pn)} · ‖${r.f}‖ = ${f3(r.nv)} → ${f3(r.d)} / ${f3(pn*r.nv)} = ${rv("<b>"+f3(r.c)+"</b>")}</div>`).join("") : `<p class="q">Bütün filmleri beğenmiş; aday kalmadı.</p>`}
+        ${cand.length ? `<p class="big" style="margin-top:8px">Öneri: ${rv(cand[0].f)}</p>` : ``}
+      </div>
+      <div class="col">
+        <div class="formula">Profil sütunu: =ORTALAMA(beğenilen satırlar)  ·  genel hâli: =TOPLA.ÇARPIM(C2:C6; $L$2:$L$6) / TOPLA($L$2:$L$6)  (L = beğendi 0/1)<br>Kodda: profil = turler.loc[begenilen].mean(); cosine_similarity(profil.values.reshape(1,-1), turler.values)</div>
+        ${yorum("Okuması", [
+          n ? `Profilde "${TUR[prof.indexOf(Math.max(...prof))]} ${f2(Math.max(...prof))}": beğendiklerinin bu oranı o türde. Profil gerçek bir film değil ama filmlerle aynı tabloda, aynı boyda; bu yüzden kosinüs alınabilir.` : ``,
+          `Gerçek veride Kullanıcı 1: 232 film izlemiş, 200'ünü beğenmiş (≥ 4); profili Action 0,38 · Adventure 0,37 · Comedy 0,35. Önerilen 10 filmin hepsi aynı tür karışımı ve neredeyse kimsenin puanlamadığı filmler (ilk sıradaki 1 puan almış). Skor yalnız türden geliyor; kaliteyi ve popülerliği bilmiyor.`,
+          `W5'teki Müşteri 12417 listesi de böyleydi: "aynı şeyden bir tane daha". Aşırı özelleşme yöntemin doğasında.`,
+          `Heat'e 2 veren kullanıcıyı bu profil hiç görmez: "beğendi" 0/1'dir, 2 puan işaretsiz kalır. Puanı hesaba katmak bir sonraki adım.`,
+        ])}
+      </div>
+    </div>`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 6 · Beğendi (0/1) sütunu ekleyin; profil satırını TOPLA.ÇARPIM/TOPLA ile kurun; iki adayla kosinüs.</span><span class="ask">Sınıfa (sonucu açmadan): Kullanıcı Heat'e 2 vermişse, yani beğenmemişse, bu profil onu nasıl görür?</span>`;
+  }
+
+  // ---------- Adım 7 ----------
+  if(step===7){
+    const rated = FILMLER.filter(n=>state.puan[n]>0);
+    const cands = FILMLER.filter(n=>!(state.puan[n]>0));
+    const nR = rated.length;
+    const mu = nR ? sum(rated.map(n=>state.puan[n]))/nR : 0;
+    const likedR = rated.filter(n=>state.puan[n]>=4);
+    const pSimple = TUR.map((_,i)=> likedR.length ? sum(likedR.map(f=>FILM[f][i]))/likedR.length : 0);
+    const W = sum(rated.map(n=>state.puan[n]));
+    const pW = TUR.map((_,i)=> W ? sum(rated.map(f=>state.puan[f]*FILM[f][i]))/W : 0);
+    const pC = TUR.map((_,i)=> sum(rated.map(f=>(state.puan[f]-mu)*FILM[f][i])));
+    const selP = n => `<select data-p="${n}">${[0,1,2,3,4,5].map(v=>`<option value="${v}" ${state.puan[n]===v?"selected":""}>${v===0?"—":v}</option>`).join("")}</select>`;
+    const tbl = FILMLER.map(n=>`<tr><td>${n}</td><td class="c">${selP(n)}</td><td class="num">${state.puan[n]>0 ? rv((state.puan[n]-mu>=0?"+":"−")+f2(Math.abs(state.puan[n]-mu))) : '<span class="q">aday</span>'}</td></tr>`).join("");
+    const yont = [["Beğendi (≥4) ortalaması",pSimple],["Puan ağırlıklı ortalama",pW],["Ortalamadan arındırılmış",pC]];
+    const sonuc = yont.map(([ad,p])=>{ const pn=norm(p); const cs=cands.map(f=>({f,c:(pn&&norm(FILM[f]))?dot(p,FILM[f])/(pn*norm(FILM[f])):0})).sort((x,y)=>y.c-x.c); return {ad,p,pn,cs}; });
+    body = `<p class="lead">Puan varsa "beğendi / beğenmedi" kabadır. Puanı ağırlık yapabiliriz; ama asıl fikir <b>kullanıcının ortalamasını çıkarmak</b>: ortalamanın üstü artı, altı eksi ağırlık. Düşük puanlı filmin türleri profile <b>eksi</b> girer: "hayalî film"in kaçındığı türler.</p>
+    <div class="two">
+      <div class="panel scroll"><h3>Kullanıcının puanları (— = izlemedi, aday)</h3><table><thead><tr><th>Film</th><th class="c">Puan</th><th class="num">Puan − ortalama</th></tr></thead><tbody>${tbl}</tbody></table>
+        <div class="stats" style="margin-top:8px"><span>Ortalama: <b>${nR?rv(f2(mu)):"—"}</b></span><span>Adaylar: <b>${cands.join(", ")||"—"}</b></span></div></div>
+      <div class="col">
+        <div class="formula">Ağırlık wᵤ = puan − ortalama   ·   profil sütunu = Σ wᵤ · (filmin o türdeki 0/1'i)<br>Excel: M2 = L2 − ORTALAMA($L$2:$L$6)  (boşları atlar) · profil = TOPLA.ÇARPIM(C2:C6; $M$2:$M$6)<br>Kodda: w = puan - puan.mean(); profil = turler.loc[puan.index].T @ w</div>
+        ${yorum("Okuması", [
+          nR ? `Ağırlıklar: ${rated.map(n=>`${n} ${state.puan[n]} − ${f2(mu)} = ${(state.puan[n]-mu>=0?"+":"−")}${f2(Math.abs(state.puan[n]-mu))}`).join(" · ")}.` : `Puan girin.`,
+          cands.length && sonuc[0].cs.length ? `Üç yöntem, üç cevap: ${sonuc.map(s=>`${s.ad} → <b>${s.cs[0].f}</b> (${f3(s.cs[0].c)})`).join(" · ")}.` : ``,
+          cands.length ? `Ortalamadan arındırılmış kosinüs −1 ile 1 arasına açılır; eksi değer "bu kullanıcı bu türlerden kaçıyor" demektir.` : ``,
+          `Kitabın örneği: iki kullanıcı aynı üç filme 3·4·5 ve 2·3·5 vermiş; ortalamaları 3 ve 4. İlk film için ağırlık +0 ve −2: aynı film, zıt işaret. Sert ve yumuşak puanlayıcı böyle eşitlenir; haftaya puanlarla aynı fikir.`,
+        ])}
+      </div>
+    </div>
+    ${nR ? turTablo(yont.map(([ad,p])=>[ad,p.map(x=>Math.round(x*1000)/1000)]),{first:"Profil", sel:["Ortalamadan arındırılmış"]}) : ``}
+    ${cands.length ? `<div class="panel scroll"><h3>Adaylarla kosinüs</h3><table><thead><tr><th>Yöntem</th><th class="num">‖profil‖</th>${cands.map(f=>`<th class="num">${f}</th>`).join("")}<th>Öneri</th></tr></thead><tbody>
+      ${sonuc.map(s=>`<tr><td>${s.ad}</td><td class="num">${rv(f3(s.pn))}</td>${cands.map(f=>{const r=s.cs.find(x=>x.f===f); return `<td class="num ${revealed&&r.c<0?'neg':''}">${rv(f3(r.c))}</td>`}).join("")}<td>${rv("<b>"+s.cs[0].f+"</b>")}</td></tr>`).join("")}
+    </tbody></table></div>` : ``}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 7 · Puan sütunu (L) ve "puan − ortalama" sütunu (M) ekleyin; üç profil satırı, iki adayla kosinüs.</span><span class="ask">Sınıfa (sonucu açmadan): Toy Story 5 · Jumanji 4 · Heat 2 veren kullanıcıya GoldenEye (Action·Adventure·Thriller) önerilmeli mi? Üç yöntem aynı cevabı verir mi?</span>`;
+  }
+
+  // ---------- Adım 8 ----------
+  if(step===8){
+    const K = state.ve ? KEL.concat(["the"]) : KEL;
+    const M = {}; Object.keys(MET).forEach((f,i)=>{ M[f] = state.ve ? MET[f].concat([VE[i]]) : MET[f]; });
+    const A=M[state.mA], B=M[state.mB];
+    const prod = A.map((x,i)=>x*B[i]);
+    const selM = (id,val,ex)=>`<select id="${id}">${Object.keys(MET).filter(n=>n!==ex).map(n=>`<option ${n===val?"selected":""}>${n}</option>`).join("")}</select>`;
+    const rows = Object.entries(M);
+    let h = `<div class="panel scroll"><table><thead><tr><th>Film</th>${K.map(k=>`<th class="c">${k}</th>`).join("")}</tr></thead><tbody>${rows.map(([f,v])=>`<tr class="${[state.mA,state.mB].includes(f)?'sel':''}"><td>${f}</td>${v.map((x,i)=>`<td class="c ${x===0?'zero':(state.ve&&i===K.length-1?'val':'one')}">${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const all = Object.keys(MET); const pairs=[]; for(let i=0;i<all.length;i++) for(let j=i+1;j<all.length;j++) pairs.push({a:all[i],b:all[j],c:cos(M[all[i]],M[all[j]])});
+    const N = 4; const df = K.map((_,i)=>rows.filter(([f,v])=>v[i]>0).length);
+    body = `<p class="lead">Açıklama metninde her <b>kelime</b> bir sütun, hücre kelimenin <b>kaç kez</b> geçtiği (kelime torbası, bag of words). Açıklamalar İngilizce (TMDB), sütunlar da öyle. Satır yine sayı dizisi; dört işlem değişmez. Tek fark: çarpımlar 0 ve 1'den büyük olur, uzunluk karelerin toplamının kökü.</p>
+    <div class="toolbar"><label>Film A ${selM("selMA",state.mA)}</label><label>Film B ${selM("selMB",state.mB,state.mA)}</label>
+      <label class="chk ${state.ve?'on':''}"><input type="checkbox" id="veChk" ${state.ve?'checked':''}>"the" sütununu ekle (her açıklamada çok geçen kelime)</label></div>
+    ${h}
+    <div class="two">
+      <div class="panel"><h3>${state.mA} ile ${state.mB}</h3>
+        <div class="formula">1 · Çarp: ${A.map((x,i)=>`${x}·${B[i]}`).join(" , ")}</div>
+        <div class="formula">2 · Topla (pay): ${prod.join(" + ")} = ${rv("<b>"+dot(A,B)+"</b>")}</div>
+        <div class="formula">3 · Uzunluklar: ‖A‖ = √(${A.map(x=>x+"²").join("+")}) = √${sum(A.map(x=>x*x))} = ${rv(f3(norm(A)))} · ‖B‖ = √${sum(B.map(x=>x*x))} = ${rv(f3(norm(B)))}</div>
+        <div class="formula">4 · Böl: ${dot(A,B)} / ${rv(f3(norm(A)*norm(B)))} = <span class="res" style="font-size:1.4rem">${rv(f3(cos(A,B)))}</span></div>
+      </div>
+      <div class="col">
+        ${yorum("Okuması", [
+          `Altı çiftin kosinüsü: ${pairs.map(p=>`${p.a.replace("Film ","F")}–${p.b.replace("Film ","F")} ${f3(p.c)}`).join(" · ")}.`,
+          state.ve ? `<b>"the" eklenince</b> bütün çiftler birbirine yaklaştı: büyük sayı payı da paydayı da ezdi; iki filmi "benzer" yapan şey artık "the". Sayımı kelimenin <b>nadirliğiyle</b> çarpmak gerekir: ağırlık = sayım × log(N / kelimenin geçtiği film sayısı) = TF-IDF.` : `Şimdi "the" sütununu ekleyin: her açıklamada 8–10 kez geçen bir kelime kosinüsleri nasıl değiştirir?`,
+          state.ve ? `Bu 4 filmde kitap formülüyle idf: ${K.map((k,i)=>`${k} log(4/${df[i]}) = ${f2(Math.log(N/df[i]))}`).join(" · ")}. "the" sıfırlanır, ama 4 filmin 4'ünde geçen "detective" de sıfırlanır: 4 belgelik örnekte idf kabadır. scikit-learn bu yüzden +1 ekler (smooth_idf); gerçek hesap defter Bölüm 4'te.` : ``,
+          `Film 3'ün açıklaması iki kat uzun yazılsa (her sayı iki katı) kosinüs değişmez: Adım 4'teki kopya. Gerçek veride sözlük ~30.000 kelime, hücrelerin çoğu sıfır (seyrek matris).`,
+        ])}
+        <div class="formula">Kodda: X = TfidfVectorizer(stop_words="english").fit_transform(filmler["overview"].fillna(""))   →   cosine_similarity(X[i], X)</div>
+      </div>
+    </div>`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 8 · 4 × 4 sayım tablosunu yazın; ${state.mA}–${state.mB} kosinüsünü Adım 3'teki formülle alın; sonra "the" sütunu ekleyip yeniden.</span><span class="ask">Sınıfa (sonucu açmadan): Google'da "the" aramak neden işe yaramaz?</span>`;
+  }
+
+  // ---------- Özet ----------
+  if(step===9){
+    const TS=FILM["Toy Story"], J=FILM["Jumanji"];
+    body = `<p class="lead">Bugünkü bütün hesap tek iskelet: <b>içerik → satır sayı → benzerlik → sırala</b>. Dört ölçü Toy Story–Jumanji üstünde:</p>
+    <div class="measures">
+      <div class="m"><h3>Ortak tür <em>overlap</em></h3><div class="f">Σ aᵢbᵢ</div><div class="v">${dot(TS,J)}</div><p>Sezgi; çok türlü filmi kayırır ("Her Şey" tuzağı).</p></div>
+      <div class="m"><h3>Kosinüs <em>cosine</em></h3><div class="f">Σ aᵢbᵢ / (‖a‖·‖b‖)</div><div class="v">${f3(cos(TS,J))}</div><p>Yöne bakar, uzunluğa değil; 0/1'de ve metinde standart.</p></div>
+      <div class="m"><h3>Öklid <em>distance</em></h3><div class="f">√Σ(aᵢ−bᵢ)²</div><div class="v">${f3(euc(TS,J))}</div><p>Uzunluğa duyarlı: film kendi 3 kat kopyasına 4,472 uzak.</p></div>
+      <div class="m"><h3>Kullanıcı profili <em>user profile</em></h3><div class="f">Σ wᵤ · filmᵤ</div><div class="v">ortalama / ağırlık</div><p>w = 1 (beğendi), puan, ya da puan − ortalama; yöntem öneriyi değiştirir.</p></div>
+    </div>
+    <div class="cols2">
+      <div class="note keep"><b>İşe yarar</b><ul><li><b>Yeni öğe:</b> kimse izlememiş olsa da türü varsa önerilir (MovieLens'te 18 film).</li><li><b>Başkasının verisi gerekmez:</b> yalnız senin beğenilerin ve filmlerin özellikleri.</li><li><b>Açıklanabilir:</b> "bu türleri sevdiğin için"; eşleşen özellik gösterilebilir.</li></ul></div>
+      <div class="note drop"><b>Yetersiz kalır</b><ul><li><b>Yeni kullanıcı:</b> profil yok; çözüm W5'teki "herkese aynı liste".</li><li><b>Özellik yok ya da kirli:</b> 34 film türsüz; etiket yalnız filmlerin %16'sında. İçerik yoksa yöntem yok.</li><li><b>Aşırı özelleşme:</b> beğendiğinin aynısı; 12 ikiz film, Kullanıcı 1'in listesi. Beklenmedik şey bulamaz.</li></ul></div>
+    </div>
+    <div class="formula">Defterdeki dört satır: turler = filmler["genres"].str.get_dummies("|")  →  cosine_similarity(turler.values[[i]], turler.values)  →  profil = turler.loc[begenilen].mean()  →  TfidfVectorizer().fit_transform(metin)</div>
+    <div class="note warn">Haftaya: Toy Story'yi sevene Forrest Gump nasıl önerilir? Türleri hiç benzemiyor; ama Toy Story'yi sevenlerin çoğu Forrest Gump'ı da sevmişse… Tablo <b>kullanıcı × film</b> olur: işbirlikçi filtreleme (collaborative filtering). Ortalamayı çıkarma fikri (Adım 7) orada puanlarla geri gelecek.</div>`;
+    task = `<span class="lbl">Şimdi defter</span><span>CENG468_H10_Icerik_Tabanli.ipynb · Bölüm 0–3 bugünkü adımların koddaki karşılığı; Bölüm 4 (metin, TF-IDF) ve E2 ev alıştırması.</span><span class="ask">Sınıfa: MovieLens'e bugün üye olsanız bu sistem size ne önerir? Projenizde öğelerin özellikleri var mı; bir cümle.</span>`;
+  }
+
+  $("#main").innerHTML = head + body;
+  $("#main").classList.toggle("hidden-result", S.reveal && !revealed);
+  $("#task").innerHTML = task;
+  save();
+}
+
+function go(i){ if(i<0||i>=STEPS.length) return; step=i; revealed=false; state.sub=0; render(); window.scrollTo({top:0}); }
+$("#prev").addEventListener("click",()=>go(step-1));
+$("#next").addEventListener("click",()=>go(step+1));
+$("#reveal").addEventListener("click",()=>{ revealed=!revealed; render(); });
+$("#dots").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) go(+b.dataset.i); });
+$("#seg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ H=+b.dataset.h; render(); } });
+$("#main").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="selA"){ state.A=t.value; render(); return; }
+  if(t.id==="selB"){ state.B=t.value; render(); return; }
+  if(t.id==="selMA"){ state.mA=t.value; if(state.mB===state.mA) state.mB=Object.keys(MET).find(n=>n!==state.mA); render(); return; }
+  if(t.id==="selMB"){ state.mB=t.value; render(); return; }
+  if(t.id==="veChk"){ state.ve=t.checked?1:0; render(); return; }
+  if(t.dataset && t.dataset.u){ state.liked[t.dataset.u]=t.checked?1:0; render(); return; }
+  if(t.dataset && t.dataset.p){ state.puan[t.dataset.p]=+t.value; render(); return; }
+});
+$("#main").addEventListener("click",e=>{ const b=e.target.closest("[data-sub]"); if(b){ state.sub=+b.dataset.sub; render(); } });
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea,button,select")) { if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; }
+  if(e.key==="ArrowRight"||e.key==="PageDown"){ e.preventDefault(); go(step+1); }
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); go(step-1); }
+  else if(e.key===" "||e.key==="Enter"){ if(STEPS[step].reveal){ e.preventDefault(); revealed=!revealed; render(); } }
+});
+render();
+</script>
+</body>
+</html>

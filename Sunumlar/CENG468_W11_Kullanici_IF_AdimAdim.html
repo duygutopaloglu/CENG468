@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kullanıcı-Kullanıcı İşbirlikçi Filtreleme Adım Adım</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+</head>
+<body style="margin:0">
+<style>
+/* W6 Sepet Analizi AdimAdim_v2 ile aynı iskelet: başlık (adım noktaları + sınıfın değiştirdiği ayar), adım gövdesi,
+   altbilgi (Excel/kâğıt görevi + sınıfa soru). Tek açık tema (projeksiyon). Sayılar mono ve hizalı. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --panel:#ffffff; --soft:#f6f7f9; --fg:#17202a; --muted:#5b6673; --line:#d9dee5;
+  --accent:#1f5f8b; --accent-soft:#e3eef7;
+  --keep:#1d7a4f; --keep-soft:#e1f3e9; --drop:#b4362b; --drop-soft:#fbe6e3;
+  --warn:#9a6a00; --warn-soft:#fff2cc; --orange:#c55a11; --orange-soft:#fbe5d6;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 24px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:1.15rem;font-weight:600}
+header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;
+  min-width:34px;height:34px;padding:0 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.dots button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.dots button:focus-visible,.ctl:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.thr{display:flex;align-items:center;gap:10px;margin-left:auto}
+.thr label{font-size:.9rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:0 12px;height:36px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)}
+
+main{padding-block:18px 10px;display:grid;gap:16px}
+.steptitle{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.steptitle .no{font-family:var(--font-mono);font-size:.9rem;color:var(--accent);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.steptitle h2{font-size:1.8rem;font-weight:600;line-height:1.2}
+.steptitle h2 em{font-style:normal;color:var(--muted);font-weight:400;font-size:1.1rem;margin-left:8px}
+.lead{font-size:1.1rem;max-width:75ch;margin:0}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+th.num,td.num{text-align:right;font-family:var(--font-mono)}
+td.c,th.c{text-align:center;font-family:var(--font-mono)}
+td.one{background:var(--orange-soft);color:var(--orange);font-weight:600}
+td.hit{background:var(--keep-soft);color:var(--keep);font-weight:700}
+td.zero{color:#b8c0c8}
+td.val{background:var(--accent-soft);color:var(--accent);font-weight:600}
+td.neg{background:var(--drop-soft);color:var(--drop);font-weight:600}
+td.txt{white-space:normal;min-width:30ch;color:var(--muted);font-size:.95rem}
+tr.sel td{outline:2px solid var(--accent);outline-offset:-2px}
+tr.hi td{background:var(--warn-soft)}
+tr.dim td{color:var(--muted);opacity:.6}
+.q{font-family:var(--font-mono);color:var(--muted)}
+.big{font-size:1.5rem;font-family:var(--font-mono);font-weight:600;margin:0}
+.res{font-family:var(--font-mono);font-weight:600;color:var(--orange)}
+.chip{display:inline-block;background:var(--orange-soft);color:var(--orange);border-radius:999px;padding:2px 10px;font-weight:600;font-size:.9rem}
+.chipb{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:4px 10px;font-weight:500}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.two,.three{grid-template-columns:1fr}}
+.col{display:grid;gap:12px;align-content:start;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:1rem}
+.stats b{font-family:var(--font-mono)}
+.note{border-left:4px solid var(--accent);padding:8px 14px;background:var(--accent-soft);border-radius:0 8px 8px 0;max-width:90ch}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.keep{border-color:var(--keep);background:var(--keep-soft)}
+.note.drop{border-color:var(--drop);background:var(--drop-soft)}
+.yorum{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--soft);display:grid;gap:6px;max-width:95ch}
+.yorum h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.yorum p{margin:0}
+.formula{font-family:var(--font-mono);font-size:.98rem;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto}
+.formula b{color:var(--orange)}
+.formula.hidden{display:none}
+.measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.m{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.m h3{font-size:1rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--fg)}
+.m h3 em{font-style:normal;color:var(--muted);font-weight:400}
+.m .f{font-family:var(--font-mono);font-size:.95rem;color:var(--muted);margin:6px 0}
+.m .v{font-family:var(--font-mono);font-size:1.5rem;font-weight:600}
+.m p{margin:6px 0 0;font-size:.95rem;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.toolbar label{display:inline-flex;align-items:center;gap:6px;font-size:.95rem;color:var(--muted)}
+select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.substeps{display:flex;gap:6px;flex-wrap:wrap}
+.substeps button{appearance:none;font:inherit;font-size:.85rem;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;color:var(--muted)}
+.substeps button.on{background:var(--orange);color:#fff;border-color:var(--orange)}
+.chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;user-select:none;font-weight:500;color:var(--muted);background:var(--soft)}
+.chk.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.chk input{margin:0}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.mini .b{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.mini .b h3{margin-bottom:6px}
+.mini table td,.mini table th{padding:3px 8px;font-size:.9rem}
+.mini .b.now{border-color:var(--orange);background:var(--orange-soft)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:860px){.cols2{grid-template-columns:1fr}}
+.cols2 ul{margin:0;padding-left:20px}
+.cols2 li{margin:4px 0}
+
+footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+.task{display:grid;gap:4px;max-width:75ch}
+.task .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.task .ask{color:var(--accent)}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer}
+.ctl.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctl.reveal{background:var(--warn-soft);border-color:var(--warn)}
+.ctl:disabled{opacity:.4;cursor:default}
+.hint{font-size:.8rem;color:var(--muted)}
+.hidden-result .rv{visibility:hidden}
+
+td.hedef{background:var(--orange-soft);font-weight:600}
+td.bos{color:#b8c0c8}
+td.soru{background:var(--warn-soft);color:var(--drop);font-weight:700;text-align:center}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.box h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.box.now{border-color:var(--orange);background:var(--orange-soft)}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:1000px){.four{grid-template-columns:1fr 1fr}}
+.op{font-size:1.6rem;color:var(--orange);font-weight:700;text-align:center;align-self:center}
+.bar{height:14px;background:var(--accent);border-radius:3px;display:inline-block;vertical-align:middle}
+.bar.red{background:var(--drop)}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Kullanıcı-Kullanıcı İşbirlikçi Filtreleme · adım adım<small>CENG468 · Hafta 11 · 5 kullanıcı · 6 gerçek film · defterle aynı sayılar</small></h1>
+  <nav class="dots" id="dots" aria-label="Adımlar"></nav>
+  <div class="thr">
+    <label for="segH">Ortalama:</label>
+    <div class="seg" id="seg" role="group" aria-label="Ortalama tanımı">
+      <button type="button" id="segH" data-h="0" aria-pressed="true">ortak filmlerden</button>
+      <button type="button" data-h="1">tüm puanlardan</button>
+    </div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  <div class="task" id="task"></div>
+  <div class="nav">
+    <span class="hint">← → adım · Boşluk: sonucu göster</span>
+    <button type="button" class="ctl" id="prev">← Önceki</button>
+    <button type="button" class="ctl reveal" id="reveal">Sonucu göster</button>
+    <button type="button" class="ctl primary" id="next">Sonraki →</button>
+  </div>
+</footer>
+</div>
+
+<script>
+// ---------- Veri: W10 araştırma notu B2 (C_01_puan_matrisi.csv). Filmler ml-latest-small movieId 1, 2, 6, 7, 10, 356; puanlar kurgu ----------
+const FILM = ["Toy Story","Jumanji","Heat","Sabrina","GoldenEye","Forrest Gump"];
+const KUL = ["A","B","C","D","E"];
+const N = null;
+let R0 = {
+  A:[5,4,5,N,4,N],
+  B:[3,1,2,N,1,3],
+  C:[5,N,4,2,4,3],
+  D:[3,N,2,2,3,2],
+  E:[1,2,N,1,N,3],
+};
+const HEDEF = "A";
+
+// ---------- Yardımcılar ----------
+const f4 = x => (Math.round(x*10000)/10000).toFixed(4).replace(".",",").replace("-","−");
+const f3 = x => (Math.round(x*1000)/1000).toFixed(3).replace(".",",").replace("-","−");
+const f2 = x => (Math.round(x*100)/100).toFixed(2).replace(".",",").replace("-","−");
+const fS = x => x===N ? "" : (Number.isInteger(x) ? String(x) : f2(x));
+const ve = arr => arr.length<=1 ? arr.join("") : arr.slice(0,-1).join(", ") + " ve " + arr[arr.length-1];
+const sum = a => a.reduce((s,x)=>s+x,0);
+const mean = a => sum(a)/a.length;
+const vals = r => r.filter(x=>x!==N);
+const ortakIdx = (u,v) => FILM.map((_,i)=>i).filter(i=>u[i]!==N && v[i]!==N);
+
+// Pearson; H=0: ortalama ortak filmlerden (pandas/surprise), H=1: tüm puanlardan (Aggarwal 2.1–2.2)
+function pearsonDetay(u,v,H){
+  const idx = ortakIdx(u,v);
+  if(idx.length<2) return {idx, sim:NaN, mu:NaN, mv:NaN, du:[], dv:[], pay:0, su:0, sv:0};
+  const mu = H ? mean(vals(u)) : mean(idx.map(i=>u[i]));
+  const mv = H ? mean(vals(v)) : mean(idx.map(i=>v[i]));
+  const du = idx.map(i=>u[i]-mu), dv = idx.map(i=>v[i]-mv);
+  const pay = sum(du.map((x,k)=>x*dv[k])), su = sum(du.map(x=>x*x)), sv = sum(dv.map(x=>x*x));
+  const payda = Math.sqrt(su)*Math.sqrt(sv);
+  return {idx, sim: payda? pay/payda : NaN, mu, mv, du, dv, pay, su, sv, payda};
+}
+const pearson = (u,v,H) => pearsonDetay(u,v,H).sim;
+const cos0 = (u,v) => { const a=u.map(x=>x===N?0:x), b=v.map(x=>x===N?0:x); const n=Math.sqrt(sum(a.map(x=>x*x)))*Math.sqrt(sum(b.map(x=>x*x))); return n? sum(a.map((x,i)=>x*b[i]))/n : 0; };
+const cosO = (u,v) => { const idx=ortakIdx(u,v); const a=idx.map(i=>u[i]), b=idx.map(i=>v[i]); const n=Math.sqrt(sum(a.map(x=>x*x)))*Math.sqrt(sum(b.map(x=>x*x))); return n? sum(a.map((x,i)=>x*b[i]))/n : 0; };
+
+// tahmin: komsular = [[ad, sim], ...]; film indeksi j; basit ve Resnick
+function tahmin(R, hedef, j, komsular){
+  const kul = komsular.filter(([k])=>R[k][j]!==N);
+  if(!kul.length) return {basit:NaN, resnick:NaN, kul:[]};
+  const W = sum(kul.map(([,s])=>Math.abs(s)));
+  const basit = sum(kul.map(([k,s])=>s*R[k][j]))/W;
+  const ra = mean(vals(R[hedef]));
+  const resnick = ra + sum(kul.map(([k,s])=>s*(R[k][j]-mean(vals(R[k])))))/W;
+  return {basit, resnick, kul, W, ra};
+}
+
+// ---------- Durum ----------
+let step = 0, H = 0, revealed = false;
+let state = { komsu:"B", film:5, k:2, neg:0, olcu:"pearson", sizinti:0 };
+try {
+  const s = JSON.parse(localStorage.getItem("kkif_state")||"{}");
+  if (s.step>=0) step = s.step; if (s.H===0||s.H===1) H = s.H;
+  if (s.state) state = Object.assign(state, s.state);
+} catch(e){}
+const save = () => { try { localStorage.setItem("kkif_state", JSON.stringify({step,H,state})); } catch(e){} };
+
+const STEPS = [
+  { no:"Adım 0", tr:"Sorun: Toy Story'yi sevene Forrest Gump", en:"collaborative filtering", reveal:false },
+  { no:"Adım 1", tr:"Puan tablosu: kim kime benziyor?", en:"user × item matrix", reveal:true },
+  { no:"Adım 2", tr:"Ortalamayı çıkar", en:"mean-centering", reveal:true },
+  { no:"Adım 3", tr:"Pearson: dört işlem", en:"Pearson correlation", reveal:true },
+  { no:"Adım 4", tr:"Kosinüsle çözseydik?", en:"cosine vs Pearson", reveal:true },
+  { no:"Adım 5", tr:"Komşuları seç", en:"k nearest neighbours", reveal:true },
+  { no:"Adım 6", tr:"Tahmin: dört kutu ve bir beşincisi", en:"weighted average · Resnick", reveal:true },
+  { no:"Adım 7", tr:"Kopya tuzağı: gizli puan", en:"data leakage", reveal:true },
+  { no:"Özet", tr:"Ne öğrendik?", en:"user-based CF", reveal:false },
+];
+
+const $ = s => document.querySelector(s);
+const rv = v => `<span class="rv">${v}</span>${revealed?"":'<span class="q" aria-hidden="true">?</span>'}`;
+const yorum = (title, lines) => `<div class="yorum rv"><h3>${title}</h3>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join("")}</div>`;
+const selKomsu = (id,val) => `<select id="${id}">${KUL.filter(k=>k!==HEDEF).map(k=>`<option ${k===val?"selected":""}>${k}</option>`).join("")}</select>`;
+const R = () => { if(!state.sizinti) return R0; const c = JSON.parse(JSON.stringify(R0)); c.A[5]=5; return c; };
+
+// puan tablosu; opts: {hideCol: gizlenecek sütun (?), ort: ortalama sütunu, hi: vurgulanacak kullanıcılar, cols: gösterilecek film indeksleri, dev: sapma modu (kullanıcı -> [sapmalar] ) }
+function puanTablo(Rm, opts={}){
+  const cols = opts.cols || FILM.map((_,i)=>i);
+  let h = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${cols.map(i=>`<th class="c">${FILM[i]}</th>`).join("")}${opts.ort?`<th class="num">${opts.ortBaslik||"Ortalama"}</th>`:""}</tr></thead><tbody>`;
+  for(const k of (opts.rows||KUL)){
+    const cls = (opts.hi||[]).includes(k) ? ' class="sel"' : (k===HEDEF ? ' class="hi"' : '');
+    h += `<tr${cls}><td>${k}${k===HEDEF?' <span class="q">(hedef)</span>':""}</td>`;
+    for(const i of cols){
+      const x = Rm[k][i];
+      if(x===N) h += k===HEDEF ? `<td class="soru">?</td>` : `<td class="c bos">—</td>`;
+      else if(opts.dev && opts.dev[k]) { const d = opts.dev[k][i]; h += `<td class="c ${d>0?'hit':(d<0?'neg':'')}">${revealed? (d>0?"+":"")+f2(d) : '<span class="q">?</span>'}</td>`; }
+      else h += `<td class="c ${k===HEDEF?'hedef':''}">${fS(x)}</td>`;
+    }
+    if(opts.ort) h += `<td class="num">${rv(f2(opts.ortFn ? opts.ortFn(k) : mean(vals(Rm[k]))))}</td>`;
+    h += `</tr>`;
+  }
+  return h + `</tbody></table></div>`;
+}
+
+function render(){
+  const S = STEPS[step];
+  const Rm = R();
+  $("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" data-i="${i}" ${i===step?'aria-current="step"':''} title="${s.tr}">${i===STEPS.length-1?"Σ":i}</button>`).join("");
+  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h===H)));
+  $("#prev").disabled = step===0; $("#next").disabled = step===STEPS.length-1;
+  $("#reveal").hidden = !S.reveal;
+  $("#reveal").textContent = revealed ? "Sonucu gizle" : "Sonucu göster";
+  let body = "", task = "";
+  const head = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}<em>${S.en}</em></h2></div>`;
+  const sims = KUL.filter(k=>k!==HEDEF).map(k=>[k, pearson(Rm[HEDEF],Rm[k],H)]);
+  const simsSirali = sims.slice().sort((a,b)=>b[1]-a[1]);
+
+  // ---------- Adım 0 ----------
+  if(step===0){
+    body = `<p class="lead">Geçen hafta filmleri <b>türleriyle</b> tanımladık. Toy Story: <span class="q">Adventure·Animation·Children·Comedy·Fantasy</span>; Forrest Gump: <span class="q">Comedy·Drama·Romance·War</span>. Ortak tür yok denecek kadar az → kosinüs ≈ 0. Oysa Toy Story'yi sevenlerin çoğu Forrest Gump'ı da sever. <b>İçerik bu bağı göremez.</b></p>
+    <div class="mini">
+      <div class="b"><h3>Sepet analizi (W6) · fatura × ürün</h3><table><tr><th></th><th class="c">çay</th><th class="c">fincan</th></tr><tr><td>F1</td><td class="c one">1</td><td class="c one">1</td></tr><tr><td>F2</td><td class="c zero">0</td><td class="c one">1</td></tr></table><p class="q" style="margin:6px 0 0">Kim neyi <b>birlikte</b> aldı?</p></div>
+      <div class="b"><h3>İçerik tabanlı (W10) · film × tür</h3><table><tr><th></th><th class="c">Comedy</th><th class="c">War</th></tr><tr><td>Toy Story</td><td class="c one">1</td><td class="c zero">0</td></tr><tr><td>F. Gump</td><td class="c one">1</td><td class="c one">1</td></tr></table><p class="q" style="margin:6px 0 0">Film <b>neye benziyor</b>?</p></div>
+      <div class="b now"><h3>Bugün · kullanıcı × film</h3><table><tr><th></th><th class="c">Toy Story</th><th class="c">F. Gump</th></tr><tr><td>A</td><td class="c one">5</td><td class="soru">?</td></tr><tr><td>B</td><td class="c one">3</td><td class="c one">3</td></tr></table><p class="q" style="margin:6px 0 0">Kim <b>kime</b> benziyor?</p></div>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>Gerçek veri (ml-latest-small)</h3><p><b>154</b> kişi ikisini de puanlamış, <b>81</b>'i ikisine de 4 ve üstü vermiş. Toy Story'ye ≥ 4 verenlerin Forrest Gump ortalaması <b>4,26</b>; düşük verenlerinki <b>3,83</b>; genel 4,16. Puan tablosu bağı görüyor.</p></div>
+      <div class="panel"><h3>Yöntemin tek cümlesi</h3><p><b>Bana benzer puan veren kullanıcıları bul; onların beğendiği, benim izlemediğim filmleri benzerlikle ağırlıklandırarak öner.</b> Üç iş: benzerliği ölç, komşuları seç, puanı tahmin et.</p></div>
+    </div>
+    <div class="note warn"><b>Boş ≠ 0.</b> Film × tür tablosunda 0 "o türde değil" demekti (gerçek bilgi). Kullanıcı × film tablosunda boş hücre "<b>bilgi yok</b>" demek, düşük puan değil. Bugünün yarısı bu cümle.</div>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 0 · Hocanın eski cümlesini düzeltin: "A'nın izlediği filmleri izleyenlerin izlediği diğer filmleri öner." Hangi üç şey eksik?</span><span class="ask">Sınıfa: Bu bağı hangi veri görebilir?</span>`;
+  }
+
+  // ---------- Adım 1 ----------
+  if(step===1){
+    body = `<p class="lead">Sunumdaki tablo: geçen haftanın beş filmi + Forrest Gump; puanlar bizim kurgumuz, filmler gerçek. Hedef <b>A</b>; A'nın iki boşu var: Sabrina ve Forrest Gump. Ortalama sütununu açmadan önce: A'ya en çok kim benziyor?</p>
+    ${puanTablo(Rm,{ort:true})}
+    <div class="formula">Kodda: R = pd.DataFrame([...], index=list("ABCDE"), columns=[...])   ·   Excel: B2:G6 puanlar, H2 =ORTALAMA(B2:G2) (boş hücreyi otomatik atlar)</div>
+    ${yorum("Okuması", [
+      `Ortalamalar: ${KUL.map(k=>`${k} ${f2(mean(vals(Rm[k])))}`).join(" · ")}. A cömert (hep 4–5), B cimri (hep 1–3), E'nin ortalaması 1,75.`,
+      `Göz kararıyla çoğu kişi "C" der: puanları A'ya en yakın olan o. Ama puanların <b>yakın</b> olması ile zevkin <b>benzer</b> olması aynı şey değil. B'ye bakın: hiçbir puanı A'nınkiyle aynı değil; yine de A'nın yüksek verdiği filmlere (Toy Story, Heat) o da kendi ölçeğinde yüksek vermiş.`,
+      `Tasarım: A ile B aynı desen farklı ölçek; D, A'nın tersi; E ile A'nın yalnız 2 ortak filmi var. Bu dördü dersin dört tuzağı.`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 1 · 5 × 6 tabloyu yazın (boşları boş bırakın), her satıra =ORTALAMA ekleyin.</span><span class="ask">Sınıfa (sonucu açmadan): A'ya en çok kim benziyor? Göz kararı; tahmininizi not edin.</span>`;
+  }
+
+  // ---------- Adım 2 ----------
+  if(step===2){
+    const k = state.komsu;
+    const d = pearsonDetay(Rm[HEDEF], Rm[k], H);
+    const dev = {}; dev[HEDEF] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[HEDEF][i]-d.mu : N); dev[k] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[k][i]-d.mv : N);
+    const devRm = {}; devRm[HEDEF] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[HEDEF][i] : N); devRm[k] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[k][i] : N);
+    const ayni = d.du.map((x,i)=>Math.sign(x)===Math.sign(d.dv[i])).filter(Boolean).length;
+    body = `<p class="lead">İnsanlar aynı ölçeği kullanmaz: "4" biri için "iyi", öbürü için "en iyilerden". Her puandan <b>o kullanıcının kendi ortalamasını</b> çıkarıyoruz; geriye "ortalamasının ne kadar üstünde / altında" kalıyor. Geçen hafta kullanıcı profilinde aynı şeyi yaptık (Adım 7); bugün puan tablosunda.</p>
+    <div class="toolbar"><label>A ile kim? ${selKomsu("selK", k)}</label><span class="hint">Yalnız <b>ikisinin de puanladığı</b> filmler; sağ üstte ortalamanın nereden alındığını değiştirebilirsiniz.</span></div>
+    <div class="two">
+      <div class="col"><h3 style="font-size:.9rem;color:var(--muted)">Ham puanlar (ortak ${d.idx.length} film)</h3>${puanTablo(devRm,{rows:[HEDEF,k], cols:d.idx, ort:true, ortBaslik:H?"ort. (tüm)":"ort. (ortak)", ortFn:(u)=>u===HEDEF?d.mu:d.mv})}</div>
+      <div class="col"><h3 style="font-size:.9rem;color:var(--muted)">Sapmalar: puan − kendi ortalaması</h3>${puanTablo(devRm,{rows:[HEDEF,k], cols:d.idx, dev})}</div>
+    </div>
+    <div class="formula">Sapma = puan − ORTALAMA(kullanıcının ${H?"tüm":"ortak"} puanları)   ·   Excel: =B2-$H2   ·   Kodda: u[m] - u[m].mean()</div>
+    ${yorum("Okuması", [
+      `A'nın ${H?"tüm":"ortak"} ortalaması ${f2(d.mu)}, ${k}'nin ${f2(d.mv)}. Sapmalar: A ${d.du.map(x=>(x>0?"+":"")+f2(x)).join(" ")} · ${k} ${d.dv.map(x=>(x>0?"+":"")+f2(x)).join(" ")}.`,
+      k==="B" ? `Ham puanların <b>hiçbiri</b> aynı değil; sapmaların işaret deseni <b>${ayni}/${d.idx.length} filmde aynı</b>: ikisi de aynı filmleri "ortalamamın üstü" sayıyor. Cimri B, cömert A ile aynı zevkte.` : `İşaret deseni ${ayni}/${d.idx.length} filmde aynı. ${k==="D"?"D, A'nın yüksek dediğine düşük diyor: ters desen.":""}${k==="E"?"Yalnız 2 ortak film: iki noktadan her zaman bir doğru geçer; bir sonraki adımda ±1 çıkacak.":""}${k==="C"?"C ile A puanları yakın ama desen kısmen farklı: GoldenEye'a A düşük, C yüksek demiş.":""}`,
+      `Gerçek veride (610 kullanıcı) ortalamalar 1,275 ile 5,0 arasında; kullanıcı 53 bütün 20 filmine 5 vermiş → sapmaları sıfır, kimseye benzetilemez.`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 2 · A ve ${k} için yalnız ortak filmlerin ortalamasını (ORTALAMAEĞER ya da elle) alın; sapma satırlarını yazın.</span><span class="ask">Sınıfa: A ile B'nin hiçbir puanı aynı değil. Sapmalara bakınca ne görüyorsunuz?</span>`;
+  }
+
+  // ---------- Adım 3 ----------
+  if(step===3){
+    const k = state.komsu;
+    const d = pearsonDetay(Rm[HEDEF], Rm[k], H);
+    const sub = state.sub||0;
+    const carp = d.du.map((x,i)=>x*d.dv[i]);
+    body = `<p class="lead">Benzerlik = sapmaların kosinüsü. Geçen haftanın formülü; tek fark önce ortalamanın çıkarılması. Adı <b>Pearson korelasyonu</b>; −1 ile +1 arasında. Geçen hafta kosinüs negatif olamıyordu (hep 0/1 çarpıyorduk); bugün olabilir.</p>
+    <div class="toolbar"><label>A ile kim? ${selKomsu("selK", k)}</label>
+      <div class="substeps">${["1 · çarp","2 · topla","3 · kareler ve kök","4 · böl"].map((t,i)=>`<button type="button" data-sub="${i}" class="${sub>=i?'on':''}">${t}</button>`).join("")}</div></div>
+    <div class="formula">sim(A,${k}) = <b>Σ (sapmaA · sapma${k})</b> / ( √Σ sapmaA² · √Σ sapma${k}² )</div>
+    <div class="panel scroll"><table><thead><tr><th></th>${d.idx.map(i=>`<th class="c">${FILM[i]}</th>`).join("")}<th class="num">toplam</th></tr></thead><tbody>
+      <tr><td>sapma A</td>${d.du.map(x=>`<td class="c ${x>0?'hit':'neg'}">${(x>0?"+":"")+f2(x)}</td>`).join("")}<td class="num"></td></tr>
+      <tr><td>sapma ${k}</td>${d.dv.map(x=>`<td class="c ${x>0?'hit':'neg'}">${(x>0?"+":"")+f2(x)}</td>`).join("")}<td class="num"></td></tr>
+      ${sub>=0?`<tr><td>çarpım</td>${carp.map(x=>`<td class="c ${x>0?'val':'neg'}">${(x>0?"+":"")+f4(x)}</td>`).join("")}<td class="num">${sub>=1?rv(f4(d.pay)):'<span class="q">?</span>'}</td></tr>`:""}
+      ${sub>=2?`<tr><td>sapma A²</td>${d.du.map(x=>`<td class="c">${f4(x*x)}</td>`).join("")}<td class="num">${rv(f4(d.su))} → √ = ${rv(f4(Math.sqrt(d.su)))}</td></tr>
+      <tr><td>sapma ${k}²</td>${d.dv.map(x=>`<td class="c">${f4(x*x)}</td>`).join("")}<td class="num">${rv(f4(d.sv))} → √ = ${rv(f4(Math.sqrt(d.sv)))}</td></tr>`:""}
+    </tbody></table></div>
+    ${sub>=3?`<p class="big">sim(A,${k}) = ${f4(d.pay)} / (${f4(Math.sqrt(d.su))} × ${f4(Math.sqrt(d.sv))}) = ${f4(d.pay)} / ${f4(d.payda)} = <span class="res">${rv(f4(d.sim))}</span></p>`:""}
+    <div class="formula">Excel: =TOPLA.ÇARPIM(sapmaA; sapma${k}) / (KAREKÖK(TOPKARE(sapmaA)) * KAREKÖK(TOPKARE(sapma${k})))   ·   Kodda: R.T.corr().loc["A"]   (pandas ortalamayı ortak filmlerden alır)</div>
+    ${yorum("Okuması", [
+      `Dört komşunun tamamı (${H?"tüm-puan":"ortak-film"} ortalamasıyla): ${simsSirali.map(([n,s])=>`${n} ${f4(s)}`).join(" · ")}.`,
+      H ? `Bu, Aggarwal'ın kitabındaki tanım (denk. 2.1–2.2): ortalama kullanıcının <b>tüm</b> puanlarından. pandas ve scikit-surprise ise ortak filmlerden alır (sağ üstten geçin: B 0,9045, E −1). Sayılar değişir, bu örnekte sıralama değişmez; <b>kod hatası değil, tanım farkı</b>.` : `Göz kararıyla "en benzer" dediğimiz C ikinci; cimri B birinci. D negatif: A'nın sevdiğini sevmiyor. E −1: iki ortak filmle Pearson zorunlu olarak ±1 çıkar — bilgi değil, veri azlığı (sağ üstten "tüm puanlardan" seçince −0,894'e iner).`,
+      `Gerçek veride 185.745 kullanıcı çiftinin %28,7'sinde Pearson hesaplanamaz (ortak film 0 ya da 1); tam 2 ortak filmli çiftlerin %47'sinde |corr| = 1.`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 3 · A–${k} için çarpım satırı, TOPLA.ÇARPIM, iki TOPKARE ve KAREKÖK; sonucu KORELASYON(…) ile karşılaştırın (KORELASYON boş hücreli çiftleri atlar mı? deneyin).</span><span class="ask">Sınıfa: A ile B'nin hiçbir puanı aynı değil; neden en benzer?</span>`;
+  }
+
+  // ---------- Adım 4 ----------
+  if(step===4){
+    const rows = KUL.filter(k=>k!==HEDEF).map(k=>({k, p:pearson(Rm[HEDEF],Rm[k],H), c0:cos0(Rm[HEDEF],Rm[k]), co:cosO(Rm[HEDEF],Rm[k])}));
+    const top = key => rows.slice().sort((a,b)=>b[key]-a[key]).slice(0,2).map(r=>r.k);
+    const sira = key => rows.slice().sort((a,b)=>b[key]-a[key]).map(r=>`${r.k} ${f3(r[key])}`).join(" > ");
+    body = `<p class="lead">Geçen haftanın ham kosinüsünü aynı tabloya uygularsak? İki sürüm: boşları <b>0 sayan</b> (<span class="q">cosine_similarity(R.fillna(0))</span>) ve <b>yalnız ortak filmleri</b> kullanan.</p>
+    <div class="panel scroll"><table><thead><tr><th>Komşu</th><th class="num">Pearson</th><th class="num">Kosinüs (boş = 0)</th><th class="num">Kosinüs (yalnız ortak)</th><th class="num">ortak film</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td>${r.k}</td><td class="num ${r.p<0?'neg':'val'}">${f4(r.p)}</td><td class="num">${rv(f4(r.c0))}</td><td class="num">${rv(f4(r.co))}</td><td class="num">${ortakIdx(Rm[HEDEF],Rm[r.k]).length}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="three">
+      <div class="box"><h3>Pearson · k = 2</h3><p class="big">{${top("p").join(", ")}}</p><p class="q">${sira("p")}</p></div>
+      <div class="box now"><h3>Kosinüs (boş = 0) · k = 2</h3><p class="big">${rv(`{${top("c0").join(", ")}}`)}</p><p class="q rv">${sira("c0")}</p></div>
+      <div class="box"><h3>Kosinüs (yalnız ortak) · k = 2</h3><p class="big">${rv(`{${top("co").join(", ")}}`)}</p><p class="q rv">${sira("co")}</p></div>
+    </div>
+    ${yorum("Okuması", [
+      `Ölçü seçimi <b>komşuyu değiştirdi</b>: Pearson {${top("p").join(", ")}}, kosinüs {${top("c0").join(", ")}}. 1–5 arası puanlar hep pozitif olduğundan bütün vektörler aynı yöne bakar; yalnız-ortak kosinüs ${f2(Math.min(...rows.map(r=>r.co)))}–${f2(Math.max(...rows.map(r=>r.co)))} arasına sıkışır, ayırt etmez. Cimri B geride kalır, A'nın tersi zevkteki D öne çıkar.`,
+      `Boş = 0 sürümünde E'nin iki boşu "0 puan" sayıldı: ${f3(rows[3].co)} → ${f3(rows[3].c0)}. Bu, geçen haftaki "boş ≠ 0" cümlesinin sayısı (MMDS s. 334).`,
+      `Literatür: puanlı veride kullanıcı-kullanıcı için Pearson (Herlocker 2002); öğe-öğe için düzeltilmiş kosinüs (Sarwar 2001); 0/1 veride (aldı/almadı) kosinüs ya da Jaccard.`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 4 · Boşlara 0 yazıp geçen haftanın kosinüs formülünü (TOPLA.ÇARPIM / KAREKÖK·KAREKÖK) uygulayın; k = 2 komşu değişti mi?</span><span class="ask">Sınıfa (sonucu açmadan): Kosinüs de aynı iki komşuyu bulur mu?</span>`;
+  }
+
+  // ---------- Adım 5 ----------
+  if(step===5){
+    const kk = state.k;
+    const secili = simsSirali.filter(([,s])=>state.neg? true : s>0).slice(0,kk);
+    const maxS = Math.max(...simsSirali.map(([,s])=>Math.abs(s)));
+    body = `<p class="lead">Benzerlikler hazır. Kaç komşu alacağız, negatifleri alacak mıyız? Literatür: en benzer <b>k = 20–50</b> komşu, <b>pozitif</b> benzerlik, mutlak korelasyon eşiği koyma (eşik 0,5 kapsamı %15'e düşürür — Herlocker 2002). Küçük tabloda k = 2.</p>
+    <div class="toolbar"><label>k: <select id="selKk">${[1,2,3,4].map(n=>`<option ${n===kk?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label class="chk ${state.neg?'on':''}"><input type="checkbox" id="negChk" ${state.neg?'checked':''}>negatif benzerlikli komşuları da al</label></div>
+    <div class="panel scroll"><table><thead><tr><th>Sıra</th><th>Komşu</th><th class="num">Pearson</th><th>benzerlik</th><th class="num">ortak film</th><th>seçildi?</th></tr></thead><tbody>
+      ${simsSirali.map(([n,s],i)=>{const on = secili.some(([m])=>m===n); return `<tr class="${on?'':'dim'}"><td>${i+1}</td><td>${n}</td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td><td><span class="bar ${s<0?'red':''}" style="width:${Math.round(120*Math.abs(s)/maxS)}px"></span></td><td class="num">${ortakIdx(Rm[HEDEF],Rm[n]).length}</td><td>${rv(on?"✓ komşu":"—")}</td></tr>`;}).join("")}
+    </tbody></table></div>
+    ${yorum("Okuması", [
+      `Komşu kümesi: {${secili.map(([n])=>n).join(", ")}}. ${state.neg?"Negatif komşu \"tersini yap\" bilgisi taşır ama uygulamada genellikle atılır (Aggarwal s. 36); bir sonraki adımda basit formülü nasıl bozduğunu görün.":"Negatifler atıldı: D ve E komşu değil."}`,
+      `E ile A'nın benzerliği ${f2(pearson(Rm[HEDEF],Rm.E,H))} ama yalnız 2 ortak film: gerçek veride bunun karşılığı <b>min_periods</b> ("en az n ortak film") ya da Herlocker'ın güven ağırlığı (n/50).`,
+      `Eski kodum: hedefin filmlerinin %60'ını izleyenler + korelasyon eşiği 0,45 (2022-23 sürümünde 0,65). Gerçek veride kullanıcı 1 için en yüksek korelasyon 0,4405 → <b>0 komşu</b>; kod öneri üretemez.`,
+    ])}`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 5 · Dört komşuyu benzerliğe göre sıralayın; k = 2 ve "yalnız pozitif" kuralıyla komşu kümesini yazın.</span><span class="ask">Sınıfa: E ile korelasyon −1; E tam zıt zevk mi?</span>`;
+  }
+
+  // ---------- Adım 6 ----------
+  if(step===6){
+    const j = state.film;
+    const kk = state.k;
+    const secili = simsSirali.filter(([,s])=>state.neg? true : s>0).slice(0,kk);
+    const t = tahmin(Rm, HEDEF, j, secili);
+    const raA = mean(vals(Rm[HEDEF]));
+    body = `<p class="lead">Eski slaytlardaki dört kutu, bu kez benzerlikler <b>hesaplanmış</b>: komşuların puanı × benzerlik → topla → benzerlik toplamına böl. Beşinci kutu: komşunun puanı yerine <b>kendi ortalamasından sapması</b>, sonucu A'nın ortalamasına ekle (Resnick 1994 / GroupLens).</p>
+    <div class="toolbar"><label>Film: <select id="selFilm">${[3,5].map(i=>`<option value="${i}" ${i===j?"selected":""}>${FILM[i]}</option>`).join("")}</select></label>
+      <label>k: <select id="selKk">${[1,2,3,4].map(n=>`<option ${n===kk?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label class="chk ${state.neg?'on':''}"><input type="checkbox" id="negChk" ${state.neg?'checked':''}>negatifleri de al</label></div>
+    <div class="four">
+      <div class="box"><h3>1 · Komşuların puanı</h3><table>${secili.map(([n])=>`<tr><td>${n}</td><td class="c">${Rm[n][j]===N?'<span class="bos">—</span>':Rm[n][j]}</td></tr>`).join("")}</table></div>
+      <div class="box"><h3>2 · Benzerlik</h3><table>${secili.map(([n,s])=>`<tr><td>${n}</td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td></tr>`).join("")}</table></div>
+      <div class="box"><h3>3 · Puan × benzerlik</h3><table>${t.kul.map(([n,s])=>`<tr><td>${n}</td><td class="num">${rv(f4(s*Rm[n][j]))}</td></tr>`).join("")}<tr><td><b>Σ</b></td><td class="num">${rv(f4(sum(t.kul.map(([n,s])=>s*Rm[n][j]))))}</td></tr><tr><td class="q">Σ|sim|</td><td class="num">${rv(f4(t.W||0))}</td></tr></table></div>
+      <div class="box now"><h3>4 · Basit ağırlıklı ortalama</h3><p class="big">${rv(isNaN(t.basit)?"—":f4(t.basit))}</p><h3 style="margin-top:10px">5 · Resnick düzeltmeli</h3><p class="big res">${rv(isNaN(t.resnick)?"—":f4(t.resnick))}</p></div>
+    </div>
+    <div class="formula">basit = Σ sim·r / Σ|sim|   ·   Resnick = r̄A + Σ sim·(r − r̄komşu) / Σ|sim|   (r̄A = ${f2(raA)}; komşu ortalamaları tüm puanlarından: ${t.kul.map(([n])=>`${n} ${f2(mean(vals(Rm[n])))}`).join(", ")})</div>
+    ${yorum("Okuması", [
+      t.kul.length ? `${FILM[j]} için komşulardan ${ve(t.kul.map(([n])=>n))} puan vermiş${secili.length>t.kul.length?` (${secili.filter(([n])=>Rm[n][j]===N).map(([n])=>n).join(", ")} vermemiş, dışarıda)`:""}. Basit ${f4(t.basit)}, Resnick <b>${f4(t.resnick)}</b>.` : `Seçili komşuların hiçbiri ${FILM[j]}'ı puanlamamış: tahmin yok. k'yı artırın.`,
+      j===5 && !state.neg && kk===2 ? `B Forrest Gump'a 3 vermiş ama B'nin ortalaması 2: <b>3 onun için "sevdim"dir</b>. Basit formül 3'ü 3 olarak taşır (3,00); Resnick +1,0 sapma olarak taşır ve A'nın ölçeğine (4,5) ekler: 4,93. <b>Toy Story'yi seven A'ya Forrest Gump önerilir.</b> Adım 0'daki sorunun cevabı.` : "",
+      state.neg ? `Negatif komşu basit formülde puanı "eksiye" çeker (Forrest Gump k = 4: 0,07; Sabrina: −0,5): anlamsız. Resnick'te "tersini yap" bilgisidir ama değeri düşürür. Kural: pozitif benzerlikli en yakın k komşu.` : `Eski slayt (Cognitive Class): 8,9 / 2,0 = 4,45 ("4,4" yazıyordu) ve 12,1 / 1,6 = 7,5625 ("7,5": aşağı kesilmiş); 0,4 / 0,9 / 0,7 ağırlıkları hesaplanmamış, verilmişti. Bizim benzerlikler Adım 3'ten geliyor.`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 6 · ${FILM[j]} için komşu puanı × benzerlik, TOPLA, Σ|sim|'e bölün; sonra komşunun sapmasıyla (puan − kendi ortalaması) yeniden ve A'nın ortalamasını ekleyin.</span><span class="ask">Sınıfa (sonucu açmadan): Forrest Gump için 3,0 mı 4,9 mu doğru? Neden?</span>`;
+  }
+
+  // ---------- Adım 7 ----------
+  if(step===7){
+    const Rs = JSON.parse(JSON.stringify(R0)); Rs.A[5]=5;
+    const temiz = KUL.filter(k=>k!==HEDEF).map(k=>[k, pearson(R0[HEDEF],R0[k],H)]);
+    const kirli = KUL.filter(k=>k!==HEDEF).map(k=>[k, pearson(Rs[HEDEF],Rs[k],H)]);
+    const secT = temiz.filter(([,s])=>s>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
+    const secK = kirli.filter(([,s])=>s>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
+    const tT = tahmin(R0, HEDEF, 5, secT), tK = tahmin(Rs, HEDEF, 5, secK);
+    body = `<p class="lead">Değerlendirme haftasında "tahmin gerçeğe ne kadar yakın?" diye ölçeceğiz. Bunun için A'nın <b>bilinen</b> bir puanını gizleyip tahmin ederiz. Tuzak: gizlediğimiz puan benzerlik hesabına girmişse ölçüm <b>kopya</b>dır. A'nın Forrest Gump puanının "gizli gerçek" 5 olduğunu varsayalım.</p>
+    <div class="two">
+      <div class="col"><h3 style="font-size:.9rem;color:var(--muted)">Doğru protokol: puan tabloda yok</h3>${puanTablo(R0,{rows:KUL, cols:[0,1,2,4,5]})}</div>
+      <div class="col"><h3 style="font-size:.9rem;color:var(--drop)">Sızıntı: puan benzerlik hesabına girdi</h3>${puanTablo(Rs,{rows:KUL, cols:[0,1,2,4,5]})}</div>
+    </div>
+    <div class="panel scroll"><table><thead><tr><th>Komşu</th><th class="num">Pearson (temiz)</th><th class="num">Pearson (sızıntılı)</th><th class="num">ortak film</th></tr></thead><tbody>
+      ${temiz.map(([n,s],i)=>`<tr><td>${n}</td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td><td class="num ${kirli[i][1]<0?'neg':(Math.abs(kirli[i][1]-s)>1e-9?'hit':'val')}">${rv(f4(kirli[i][1]))}</td><td class="num">${ortakIdx(R0[HEDEF],R0[n]).length} → ${ortakIdx(Rs[HEDEF],Rs[n]).length}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="two">
+      <div class="box"><h3>Temiz · komşu {${secT.map(([n])=>n).join(", ")}} · A ort. ${f2(mean(vals(R0.A)))}</h3><p class="big">Resnick ${rv(f4(tT.resnick))}</p><p class="q">gerçek 5 → hata ${rv(f2(Math.abs(5-tT.resnick)))}</p></div>
+      <div class="box now"><h3>Sızıntılı · komşu {${secK.map(([n])=>n).join(", ")}} · A ort. ${f2(mean(vals(Rs.A)))}</h3><p class="big res">Resnick ${rv(f4(tK.resnick))}</p><p class="q">gerçek 5 → hata ${rv(f2(Math.abs(5-tK.resnick)))}</p></div>
+    </div>
+    ${yorum("Okuması", [
+      `Gizli puan tabloya girince A'nın ortalaması ${f2(mean(vals(R0.A)))} → ${f2(mean(vals(Rs.A)))} olur; ${ve(temiz.filter(([n,s],i)=>Math.abs(kirli[i][1])<1e-9).map(([n])=>n))} ile benzerlik tam 0'a düşer, komşu yalnız ${secK.map(([n])=>n).join(", ")} kalır; tahmin ${f4(tT.resnick)} → <b>${f4(tK.resnick)}</b>.`,
+      `Sızıntı her zaman "iyi görünmez" (burada hata ${f2(Math.abs(5-tT.resnick))} → ${f2(Math.abs(5-tK.resnick))}), ama her zaman <b>başka bir sayı</b> verir: ölçüm güvenilmez olur. Gerçek veride kullanıcı 1 / Forrest Gump (gerçek 4,0): puan tabloda dururken 4,760, gizlenince 5,099.`,
+      `Değerlendirme haftasının ilk kuralı: <b>önce gizle (eğitim / sınama), sonra ölç.</b>`,
+    ])}`;
+    task = `<span class="lbl">Excel'de siz</span><span>Adım 7 · A'nın Forrest Gump hücresine 5 yazın; Adım 3'teki Pearson formüllerini yeniden hesaplatın. Hangi komşular değişti?</span><span class="ask">Sınıfa: Tahmin edeceğimiz hücre tabloda dolu dursun mu?</span>`;
+  }
+
+  // ---------- Özet ----------
+  if(step===8){
+    const tFG = tahmin(R0, HEDEF, 5, simsSirali.filter(([,s])=>s>0).slice(0,2));
+    body = `<p class="lead">Bugünkü bütün hesap tek iskelet: <b>puan tablosu → ortalamayı çıkar → Pearson → k komşu → ağırlıklı sapma ortalaması</b>. Dört sayı A–Forrest Gump üstünde:</p>
+    <div class="measures">
+      <div class="m"><h3>Pearson(A,B) <em>ortak filmler</em></h3><div class="f">Σ dA·dB / (‖dA‖·‖dB‖)</div><div class="v">${f4(pearson(R0.A,R0.B,0))}</div><p>Cimri ile cömert aynı zevkte; kosinüs bunu göremezdi (B üçüncü).</p></div>
+      <div class="m"><h3>Basit ağırlıklı ortalama</h3><div class="f">Σ sim·r / Σ|sim|</div><div class="v">${f2(tFG.basit)}</div><p>Komşunun ölçeğini taşır: B'nin 3'ü "sevdim"di.</p></div>
+      <div class="m"><h3>Resnick düzeltmeli</h3><div class="f">r̄A + Σ sim·(r − r̄v) / Σ|sim|</div><div class="v">${f2(tFG.resnick)}</div><p>A'nın ölçeğinde: önerilir. Adım 0'ın cevabı.</p></div>
+      <div class="m"><h3>Film-film Pearson <em>gerçek veri</em></h3><div class="f">Toy Story ↔ Forrest Gump</div><div class="v">0,3035</div><p>154 ortak izleyici. Aynı matrisin <b>sütunları</b>: ürün tabanlı yöntem (diğer sayfa).</p></div>
+    </div>
+    <div class="cols2">
+      <div class="note keep"><b>İşe yarar</b><ul><li><b>İçeriğin göremediği bağ:</b> Toy Story → Forrest Gump; tür gerekmez, yalnız puan.</li><li><b>Kişiye özel:</b> sistem ilk kez "müşteriyi tanıyor" (W6'da sepetini tanıyordu).</li><li><b>Açıklanabilir:</b> "sana benzeyen B ve C bunu sevdi".</li></ul></div>
+      <div class="note drop"><b>Yetersiz kalır</b><ul><li><b>Seyreklik:</b> gerçek tablo %1,7 dolu; ortak film medyanı 6; az ortak film → güvenilmez korelasyon (min_periods, güven ağırlığı).</li><li><b>Soğuk başlangıç:</b> yeni kullanıcı komşusuz; yeni film (18 puansız) kimseye önerilemez — geçen hafta önerilebiliyordu.</li><li><b>Ölçek:</b> benzerlik matrisi kullanıcı sayısının karesi; 610 → 1 s, 1 milyon → 8 TB. Ürün tabanlı yöntemin gerekçesi (Amazon 2003).</li></ul></div>
+    </div>
+    <div class="formula">Defterdeki dört satır: pv = puanlar.pivot_table(index="userId", columns="movieId", values="rating")  →  C = pv.T.corr(min_periods=5)  →  komsu = C.loc[1].drop(1).nlargest(20)  →  r̄1 + Σ sim·(r − r̄u) / Σ sim</div>
+    <div class="note warn">Eski kodum için üç düzeltme: anahtar movieId (title değil); mutlak eşik (0,45 / "0,65") yerine k komşu + min_periods; Σ sim'e böl (corr × puan ortalaması değil; defterde bunu düzelttik). Değerlendirme haftasına köprü: bir puanı gizle, sonra ölç.</div>`;
+    task = `<span class="lbl">Şimdi defter</span><span>CENG468_H11_Kullanici_IF.ipynb · 0. bölüm bu ekranların koddaki karşılığı; 1–6. adımlar aynı işi MovieLens'te eski kodumuzla yapıyor. Ürün tabanlı sayfa ve defter: CENG468_H11_Urun_Tabanli_IF.ipynb.</span><span class="ask">Sınıfa: Projenizde puan yok, yalnız "aldı / almadı" var. Bu akışın neresi değişir?</span>`;
+  }
+
+  $("#main").innerHTML = head + body;
+  $("#main").classList.toggle("hidden-result", S.reveal && !revealed);
+  $("#task").innerHTML = task;
+  save();
+}
+
+function go(i){ if(i<0||i>=STEPS.length) return; step=i; revealed=false; state.sub=0; render(); window.scrollTo({top:0}); }
+$("#prev").addEventListener("click",()=>go(step-1));
+$("#next").addEventListener("click",()=>go(step+1));
+$("#reveal").addEventListener("click",()=>{ revealed=!revealed; render(); });
+$("#dots").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) go(+b.dataset.i); });
+$("#seg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ H=+b.dataset.h; render(); } });
+$("#main").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="selK"){ state.komsu=t.value; render(); return; }
+  if(t.id==="selKk"){ state.k=+t.value; render(); return; }
+  if(t.id==="selFilm"){ state.film=+t.value; render(); return; }
+  if(t.id==="negChk"){ state.neg=t.checked?1:0; render(); return; }
+});
+$("#main").addEventListener("click",e=>{ const b=e.target.closest("[data-sub]"); if(b){ state.sub=+b.dataset.sub; render(); } });
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea,button,select")) { if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; }
+  if(e.key==="ArrowRight"||e.key==="PageDown"){ e.preventDefault(); go(step+1); }
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); go(step-1); }
+  else if(e.key===" "||e.key==="Enter"){ if(STEPS[step].reveal){ e.preventDefault(); revealed=!revealed; render(); } }
+});
+render();
+</script>
+</body>
+</html>

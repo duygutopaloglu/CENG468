@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ürün Tabanlı İşbirlikçi Filtreleme Adım Adım</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+</head>
+<body style="margin:0">
+<style>
+/* W6 Sepet Analizi AdimAdim_v2 ile aynı iskelet: başlık (adım noktaları + sınıfın değiştirdiği ayar), adım gövdesi,
+   altbilgi (Excel/kâğıt görevi + sınıfa soru). Tek açık tema (projeksiyon). Sayılar mono ve hizalı. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --panel:#ffffff; --soft:#f6f7f9; --fg:#17202a; --muted:#5b6673; --line:#d9dee5;
+  --accent:#1f5f8b; --accent-soft:#e3eef7;
+  --keep:#1d7a4f; --keep-soft:#e1f3e9; --drop:#b4362b; --drop-soft:#fbe6e3;
+  --warn:#9a6a00; --warn-soft:#fff2cc; --orange:#c55a11; --orange-soft:#fbe5d6;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 24px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:1.15rem;font-weight:600}
+header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;
+  min-width:34px;height:34px;padding:0 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.dots button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.dots button:focus-visible,.ctl:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.thr{display:flex;align-items:center;gap:10px;margin-left:auto}
+.thr label{font-size:.9rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:0 12px;height:36px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)}
+
+main{padding-block:18px 10px;display:grid;gap:16px}
+.steptitle{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.steptitle .no{font-family:var(--font-mono);font-size:.9rem;color:var(--accent);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.steptitle h2{font-size:1.8rem;font-weight:600;line-height:1.2}
+.steptitle h2 em{font-style:normal;color:var(--muted);font-weight:400;font-size:1.1rem;margin-left:8px}
+.lead{font-size:1.1rem;max-width:75ch;margin:0}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+th.num,td.num{text-align:right;font-family:var(--font-mono)}
+td.c,th.c{text-align:center;font-family:var(--font-mono)}
+td.one{background:var(--orange-soft);color:var(--orange);font-weight:600}
+td.hit{background:var(--keep-soft);color:var(--keep);font-weight:700}
+td.zero{color:#b8c0c8}
+td.val{background:var(--accent-soft);color:var(--accent);font-weight:600}
+td.neg{background:var(--drop-soft);color:var(--drop);font-weight:600}
+td.txt{white-space:normal;min-width:30ch;color:var(--muted);font-size:.95rem}
+tr.sel td{outline:2px solid var(--accent);outline-offset:-2px}
+tr.hi td{background:var(--warn-soft)}
+tr.dim td{color:var(--muted);opacity:.6}
+.q{font-family:var(--font-mono);color:var(--muted)}
+.big{font-size:1.5rem;font-family:var(--font-mono);font-weight:600;margin:0}
+.res{font-family:var(--font-mono);font-weight:600;color:var(--orange)}
+.chip{display:inline-block;background:var(--orange-soft);color:var(--orange);border-radius:999px;padding:2px 10px;font-weight:600;font-size:.9rem}
+.chipb{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:4px 10px;font-weight:500}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.two,.three{grid-template-columns:1fr}}
+.col{display:grid;gap:12px;align-content:start;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:1rem}
+.stats b{font-family:var(--font-mono)}
+.note{border-left:4px solid var(--accent);padding:8px 14px;background:var(--accent-soft);border-radius:0 8px 8px 0;max-width:90ch}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.keep{border-color:var(--keep);background:var(--keep-soft)}
+.note.drop{border-color:var(--drop);background:var(--drop-soft)}
+.yorum{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--soft);display:grid;gap:6px;max-width:95ch}
+.yorum h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.yorum p{margin:0}
+.formula{font-family:var(--font-mono);font-size:.98rem;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto}
+.formula b{color:var(--orange)}
+.formula.hidden{display:none}
+.measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.m{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.m h3{font-size:1rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--fg)}
+.m h3 em{font-style:normal;color:var(--muted);font-weight:400}
+.m .f{font-family:var(--font-mono);font-size:.95rem;color:var(--muted);margin:6px 0}
+.m .v{font-family:var(--font-mono);font-size:1.5rem;font-weight:600}
+.m p{margin:6px 0 0;font-size:.95rem;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.toolbar label{display:inline-flex;align-items:center;gap:6px;font-size:.95rem;color:var(--muted)}
+select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.substeps{display:flex;gap:6px;flex-wrap:wrap}
+.substeps button{appearance:none;font:inherit;font-size:.85rem;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;color:var(--muted)}
+.substeps button.on{background:var(--orange);color:#fff;border-color:var(--orange)}
+.chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;user-select:none;font-weight:500;color:var(--muted);background:var(--soft)}
+.chk.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.chk input{margin:0}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.mini .b{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.mini .b h3{margin-bottom:6px}
+.mini table td,.mini table th{padding:3px 8px;font-size:.9rem}
+.mini .b.now{border-color:var(--orange);background:var(--orange-soft)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:860px){.cols2{grid-template-columns:1fr}}
+.cols2 ul{margin:0;padding-left:20px}
+.cols2 li{margin:4px 0}
+
+footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+.task{display:grid;gap:4px;max-width:75ch}
+.task .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.task .ask{color:var(--accent)}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer}
+.ctl.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctl.reveal{background:var(--warn-soft);border-color:var(--warn)}
+.ctl:disabled{opacity:.4;cursor:default}
+.hint{font-size:.8rem;color:var(--muted)}
+.hidden-result .rv{visibility:hidden}
+
+td.hedef{background:var(--orange-soft);font-weight:600}
+td.bos{color:#b8c0c8}
+td.soru{background:var(--warn-soft);color:var(--drop);font-weight:700;text-align:center}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.box h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.box.now{border-color:var(--orange);background:var(--orange-soft)}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:1000px){.four{grid-template-columns:1fr 1fr}}
+.op{font-size:1.6rem;color:var(--orange);font-weight:700;text-align:center;align-self:center}
+.bar{height:14px;background:var(--accent);border-radius:3px;display:inline-block;vertical-align:middle}
+.bar.red{background:var(--drop)}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Ürün Tabanlı İşbirlikçi Filtreleme · adım adım<small>CENG468 · Hafta 11 · 5 kullanıcı · 6 gerçek film · defterle aynı sayılar</small></h1>
+  <nav class="dots" id="dots" aria-label="Adımlar"></nav>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  <div class="task" id="task"></div>
+  <div class="nav">
+    <span class="hint">← → adım · Boşluk: sonucu göster</span>
+    <button type="button" class="ctl" id="prev">← Önceki</button>
+    <button type="button" class="ctl reveal" id="reveal">Sonucu göster</button>
+    <button type="button" class="ctl primary" id="next">Sonraki →</button>
+  </div>
+</footer>
+</div>
+
+
+<script>
+// Ürün tabanlı işbirlikçi filtreleme · adım adım. Sayılar H11 ürün tabanlı defterin 0. bölümüyle aynı (pandas .corr: ortak puanlayanlar üzerinden Pearson).
+const FILM = ["Toy Story","Jumanji","Heat","Sabrina","GoldenEye","Forrest Gump"];
+const KUL = ["A","B","C","D","E"];
+const N = null;
+const R = {
+  A:[5,4,5,N,4,N],
+  B:[3,1,2,N,1,3],
+  C:[5,N,4,2,4,3],
+  D:[3,N,2,2,3,2],
+  E:[1,2,N,1,N,3],
+};
+const col = j => KUL.map(k => R[k][j]);
+const ortak = (a,b) => KUL.filter(k => R[k][a]!==N && R[k][b]!==N);
+const mean = v => v.reduce((s,x)=>s+x,0)/v.length;
+const f3 = x => (isNaN(x) ? "—" : (Math.round(x*1000)/1000).toFixed(3).replace(".",",").replace("-","−"));
+const f2 = x => (Math.round(x*100)/100).toFixed(2).replace(".",",").replace("-","−");
+function pearson(a,b){
+  const ks = ortak(a,b);
+  if(ks.length<2) return {ks, r:NaN};
+  const xa = ks.map(k=>R[k][a]), xb = ks.map(k=>R[k][b]);
+  const ma = mean(xa), mb = mean(xb);
+  const da = xa.map(x=>x-ma), db = xb.map(x=>x-mb);
+  const carp = da.map((x,i)=>x*db[i]);
+  const pay = carp.reduce((s,x)=>s+x,0);
+  const sa = Math.sqrt(da.reduce((s,x)=>s+x*x,0)), sb = Math.sqrt(db.reduce((s,x)=>s+x*x,0));
+  const r = (sa*sb) ? pay/(sa*sb) : NaN;
+  return {ks, xa, xb, ma, mb, da, db, carp, pay, sa, sb, r};
+}
+
+const STEPS = [
+  { no:"Adım 0", tr:"Sorun: Toy Story'yi sevene ne önerelim?", en:"item-based collaborative filtering", reveal:false },
+  { no:"Adım 1", tr:"Bu kez sütunlara bak", en:"item vector · co-rated users", reveal:true },
+  { no:"Adım 2", tr:"Ortalamayı çıkar", en:"mean-centering", reveal:true },
+  { no:"Adım 3", tr:"Pearson: dört işlem", en:"Pearson correlation", reveal:true },
+  { no:"Adım 4", tr:"Bütün filmlerle karşılaştır", en:"corrwith · ranking", reveal:true },
+  { no:"Adım 5", tr:"Tuzak: az ortak puanlayan", en:"min co-raters", reveal:true },
+  { no:"Özet", tr:"Ürün tabanlı ve kullanıcı tabanlı", en:"columns vs rows", reveal:false },
+];
+
+let step = 0, revealed = false;
+let state = { A:0, B:2, sub:3, minOrtak:1 };
+const $ = s => document.querySelector(s);
+const rv = v => `<span class="rv">${v}</span>`;
+const yorum = (t, lines) => `<div class="yorum rv"><h3>${t}</h3>${lines.map(l=>`<p>${l}</p>`).join("")}</div>`;
+const sel = (id, val, haric) => `<select id="${id}">${FILM.map((f,j)=> j===haric ? "" : `<option value="${j}" ${j===val?"selected":""}>${f}</option>`).join("")}</select>`;
+
+function puanTablosu(vurguSutun=[], vurguSatir=[]){
+  let h = `<table><thead><tr><th>Kullanıcı</th>${FILM.map((f,j)=>`<th class="c" style="${vurguSutun.includes(j)?'color:var(--orange)':''}">${f}</th>`).join("")}</tr></thead><tbody>`;
+  for(const k of KUL){
+    const satir = vurguSatir.includes(k);
+    h += `<tr class="${satir?'hi':''}"><td><b>${k}</b></td>`;
+    FILM.forEach((f,j)=>{
+      const v = R[k][j];
+      const cls = v===N ? "bos" : (vurguSutun.includes(j) ? "hedef c" : "c");
+      h += `<td class="${cls}">${v===N ? "·" : v}</td>`;
+    });
+    h += `</tr>`;
+  }
+  return h + `</tbody></table>`;
+}
+
+function render(){
+  const S = STEPS[step];
+  let body = "", task = "";
+  const A = state.A, B = state.B;
+
+  if(step===0){
+    body = `<p class="lead">İçerik tabanlı öneride filmin türüne ve açıklamasına bakmıştık. Şimdi filmin içeriğini <b>hiç bilmiyoruz</b>; elimizde yalnız kimin hangi filme kaç puan verdiği var. Toy Story'yi beğenen birine hangi filmi önerelim?</p>
+      <div class="panel scroll"><h3>Puan tablosu (boş = puan yok)</h3>${puanTablosu([0])}</div>
+      <div class="note">Fikir: Toy Story'ye yüksek puan verenler başka hangi filme de yüksek, düşük puan verenler hangi filme düşük vermiş? Puanlanma biçimi Toy Story'ye en çok benzeyen film önerilir.</div>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Tabloyu kâğıda kopyalayın. Toy Story sütununu kalemle işaretleyin.</span><span class="ask">Sınıfa: Gözle bakın; Toy Story sütununa en çok benzeyen sütun hangisi?</span>`;
+  }
+
+  if(step===1){
+    const ks = ortak(A,B);
+    body = `<p class="lead">Kullanıcı tabanlı yöntemde <b>satırları</b> karşılaştırıyorduk. Ürün tabanlı yöntemde aynı tablonun <b>sütunlarını</b> karşılaştırıyoruz. İki sütunu yalnız <b>ikisini de puanlamış</b> kullanıcılar üzerinden karşılaştırabiliriz.</p>
+      <div class="toolbar"><label>Film A ${sel("selA",A)}</label><label>Film B ${sel("selB",B,A)}</label></div>
+      <div class="panel scroll"><h3>Sarı satırlar: iki filmi de puanlayanlar</h3>${puanTablosu([A,B], revealed ? ks : [])}</div>
+      ${yorum("Okuması",[`${FILM[A]} ve ${FILM[B]} filmlerini birlikte puanlayan <b>${ks.length} kullanıcı</b> var: ${ks.join(", ") || "yok"}.`,
+        ks.length<2 ? "İki kullanıcıdan az ortak puanlayanla korelasyon hesaplanamaz." : `Karşılaştırma bu ${ks.length} kişinin iki filme verdiği puan çiftleri üzerinden yapılacak.`])}`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 1 · Toy Story ve Heat'i birlikte puanlayan kullanıcıları yazın; her biri için (Toy Story, Heat) puan çiftini çıkarın.</span><span class="ask">Sınıfa: E kullanıcısı neden bu karşılaştırmada yok?</span>`;
+  }
+
+  if(step===2 || step===3){
+    const p = pearson(A,B);
+    const ok = p.ks.length>=2;
+    let tablo = "";
+    if(ok){
+      tablo = `<table><thead><tr><th>Kullanıcı</th><th class="num">${FILM[A]}</th><th class="num">${FILM[B]}</th><th class="num">${FILM[A]} − ort.</th><th class="num">${FILM[B]} − ort.</th>${step===3?'<th class="num">çarpım</th>':''}</tr></thead><tbody>`;
+      p.ks.forEach((k,i)=>{
+        tablo += `<tr><td><b>${k}</b></td><td class="num">${p.xa[i]}</td><td class="num">${p.xb[i]}</td><td class="num val">${rv(f2(p.da[i]))}</td><td class="num val">${rv(f2(p.db[i]))}</td>${step===3?`<td class="num ${p.carp[i]<0?'neg':'val'}">${(state.sub>=0)?rv(f2(p.carp[i])):''}</td>`:''}</tr>`;
+      });
+      tablo += `<tr><td><b>ortalama</b></td><td class="num">${f2(p.ma)}</td><td class="num">${f2(p.mb)}</td><td></td><td></td>${step===3?'<td></td>':''}</tr></tbody></table>`;
+    }
+    if(step===2){
+      body = `<p class="lead">Bazı filmler herkesten yüksek, bazıları herkesten düşük puan alır. Karşılaştırmadan önce her filmin puanından <b>o filmin ortalamasını</b> çıkarıyoruz (ortalama yalnız ortak puanlayanlardan). Artık soru şu: kullanıcı bu filme ortalamanın üstünde mi, altında mı puan vermiş?</p>
+        <div class="toolbar"><label>Film A ${sel("selA",A)}</label><label>Film B ${sel("selB",B,A)}</label></div>
+        <div class="panel scroll">${ok ? tablo : "<p>İki kullanıcıdan az ortak puanlayan var; ortalama karşılaştırması anlamsız.</p>"}</div>
+        ${ok ? yorum("Okuması",[`İki sütunda işaretler aynı yöndeyse (ikisi de + ya da ikisi de −) filmler aynı biçimde puanlanıyor demektir.`]) : ""}`;
+      task = `<span class="lbl">Kâğıtta siz</span><span>Adım 2 · Toy Story ve Heat için ortak puanlayanların ortalamasını bulun; her puandan çıkarın.</span><span class="ask">Sınıfa: Kaç satırda işaretler aynı?</span>`;
+    } else {
+      const subs = ["1 · Çarp","2 · Topla (pay)","3 · Uzunluklar (payda)","4 · Böl"].map((t,i)=>`<button type="button" class="${i<=state.sub?"on":""}" data-sub="${i}">${t}</button>`).join("");
+      let ozet = "";
+      if(ok){
+        ozet = `<div class="four">
+          <div class="box ${state.sub===0?'now':''}"><h3>1 · Çarp</h3><p>Her satırda iki sapmayı çarp (tablonun son sütunu).</p></div>
+          <div class="box ${state.sub===1?'now':''}"><h3>2 · Topla</h3><p class="big">${state.sub>=1?rv(f3(p.pay)):"?"}</p></div>
+          <div class="box ${state.sub===2?'now':''}"><h3>3 · Uzunluklar</h3><p class="big">${state.sub>=2?rv(f3(p.sa)+" × "+f3(p.sb)):"?"}</p><p>√(sapma kareleri toplamı), her film için</p></div>
+          <div class="box ${state.sub===3?'now':''}"><h3>4 · Böl</h3><p class="big res">${state.sub>=3?rv(f3(p.r)):"?"}</p></div></div>`;
+      }
+      body = `<p class="lead">Kullanıcı tabanlı yöntemdeki Pearson'ın aynısı; bu kez iki <b>film</b> sütunu arasında. Kodda tek satır: <code>user_movie_df.corrwith(film)</code>.</p>
+        <div class="toolbar"><label>Film A ${sel("selA",A)}</label><label>Film B ${sel("selB",B,A)}</label><div class="substeps">${subs}</div></div>
+        <div class="two"><div class="panel scroll">${ok ? tablo : "<p>Korelasyon hesaplanamaz.</p>"}</div><div class="col">${ozet}</div></div>
+        <div class="formula">r = Σ (a − ā)(b − b̄) / ( √Σ(a − ā)² · √Σ(b − b̄)² )</div>
+        ${ok ? yorum("Okuması",[`${FILM[A]} ile ${FILM[B]}: <b>${f3(p.r)}</b>, ${p.ks.length} ortak puanlayan.`, p.r>0.8 ? "Çok benzer puanlanıyorlar: biri sevilince öteki de seviliyor." : (p.r<0 ? "Ters yönde puanlanıyorlar." : "Zayıf bir benzerlik.")]) : ""}`;
+      task = `<span class="lbl">Kâğıtta siz</span><span>Adım 3 · Toy Story–Heat korelasyonunu dört işlemle hesaplayın (beklenen 0,962).</span><span class="ask">Sınıfa: Filmlerin konusu bu kadar farklıyken korelasyon neden bu kadar yüksek?</span>`;
+    }
+  }
+
+  if(step===4){
+    const satirlar = FILM.map((f,j)=>j).filter(j=>j!==A).map(j=>[j, pearson(A,j)]);
+    satirlar.sort((x,y)=> (isNaN(y[1].r)?-9:y[1].r) - (isNaN(x[1].r)?-9:x[1].r));
+    body = `<p class="lead">Seçilen filmi diğer bütün film sütunlarıyla karşılaştırıp korelasyona göre sıralıyoruz. Defterde bunu tek satır yapıyor: <code>user_movie_df.corrwith(movie_name).sort_values(ascending=False)</code>.</p>
+      <div class="toolbar"><label>Film ${sel("selA",A)}</label></div>
+      <div class="panel scroll"><table><thead><tr><th>Sıra</th><th>Film</th><th class="num">korelasyon</th><th>benzerlik</th><th class="num">ortak puanlayan</th></tr></thead><tbody>
+      ${satirlar.map(([j,p],i)=>`<tr><td>${i+1}</td><td>${FILM[j]}</td><td class="num ${p.r<0?'neg':'val'}">${rv(f3(p.r))}</td><td>${isNaN(p.r)?'':rv(`<span class="bar ${p.r<0?'red':''}" style="width:${Math.round(140*Math.abs(p.r))}px"></span>`)}</td><td class="num">${p.ks.length}</td></tr>`).join("")}
+      </tbody></table></div>
+      ${yorum("Okuması",[`${FILM[A]} filmini beğenen birine önce listenin başındaki film önerilir.`, `"—" olan satırlarda korelasyon hesaplanamıyor: ya iki kişiden az ortak puanlayan var ya da puanlardan biri hiç değişmiyor.`])}`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 4 · Toy Story için listeyi tamamlayın; ilk sıradaki film hangisi?</span><span class="ask">Sınıfa: Forrest Gump'ın korelasyonu 0 çıkıyor; Toy Story'yi sevenler Forrest Gump'ı sevmiyor mu demek?</span>`;
+  }
+
+  if(step===5){
+    let h = `<table><thead><tr><th></th>${FILM.map(f=>`<th class="c">${f}</th>`).join("")}</tr></thead><tbody>`;
+    FILM.forEach((fa,a)=>{
+      h += `<tr><td><b>${fa}</b></td>`;
+      FILM.forEach((fb,b)=>{
+        if(a===b){ h += `<td class="c bos">1</td>`; return; }
+        const p = pearson(a,b), n = p.ks.length;
+        const dus = n < state.minOrtak || isNaN(p.r);
+        const tuzak = !isNaN(p.r) && Math.abs(p.r)>=0.999 && n<=2;
+        const cls = dus ? "bos" : (tuzak ? "neg" : (p.r<0 ? "neg" : "val"));
+        h += `<td class="c ${cls}" title="${n} ortak puanlayan">${dus ? (isNaN(p.r)?"—":"<s>"+f2(p.r)+"</s>") : rv(f2(p.r))}<br><small>${n} kişi</small></td>`;
+      });
+      h += `</tr>`;
+    });
+    h += `</tbody></table>`;
+    body = `<p class="lead">Bütün film çiftlerinin korelasyonuna bakalım. Jumanji ile Heat arasında <b>1,00</b> çıkıyor. Ama her hücrenin altında kaç kişiye dayandığı yazıyor.</p>
+      <div class="toolbar"><label>En az ortak puanlayan: <select id="selMin">${[1,2,3,4].map(n=>`<option ${n===state.minOrtak?"selected":""}>${n}</option>`).join("")}</select></label></div>
+      <div class="panel scroll">${h}</div>
+      ${yorum("Okuması",[`Jumanji–Heat'i birlikte puanlayan yalnız <b>2 kişi</b> var. İki noktadan her zaman tam bir doğru geçer; korelasyon ±1 çıkar.`,
+        `"En az ortak puanlayan" sınırını 3 yapın: yanıltıcı ±1'ler tablodan düşer. Defterde gerçek veride aynı tuzak Interstellar'da çıkıyor (2 ortak puanlayanla 1,0); orada sınırı 20 koyuyoruz.`])}`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 5 · Jumanji–Heat korelasyonunu 2 kişiyle hesaplayın; neden 1 çıktığını bir cümleyle yazın.</span><span class="ask">Sınıfa: Gerçek veride bu sınırı kaç koyardınız? Neye göre?</span>`;
+  }
+
+  if(step===6){
+    body = `<p class="lead">İki yöntem aynı puan tablosunu kullanır; biri sütunlara, öteki satırlara bakar.</p>
+      <div class="cols2">
+        <div class="panel"><h3>Ürün tabanlı (bugün bu sayfa)</h3><ul>
+          <li>Sütunları (filmleri) karşılaştırır.</li>
+          <li>Soru: bu filmi beğenenler başka neyi aynı biçimde beğendi?</li>
+          <li>Kod: <code>user_movie_df.corrwith(film)</code></li>
+          <li>Film × film tablosu bir kez hesaplanıp saklanabilir (filmler az ve yavaş değişir).</li>
+          <li>Zayıf yanı: az puanlanan ya da yeni film.</li></ul></div>
+        <div class="panel"><h3>Kullanıcı tabanlı (diğer sayfa)</h3><ul>
+          <li>Satırları (kullanıcıları) karşılaştırır.</li>
+          <li>Soru: bana benzeyen kullanıcılar ne beğendi?</li>
+          <li>Kod: <code>final_df.T.corr()</code></li>
+          <li>Kullanıcılar çok ve her gün değişir; önceden hesaplamak zordur.</li>
+          <li>Zayıf yanı: az film izlemiş ya da yeni kullanıcı.</li></ul></div>
+      </div>
+      <div class="note keep">Defter: <code>Kodlar/CENG468_H11_Urun_Tabanli_IF.ipynb</code> — The Matrix, Interstellar, Star Wars ve Sherlock Holmes (2009) örnekleri.</div>`;
+    task = `<span class="lbl">Ev</span><span>Kendi proje verinizde ürün mü çok, kullanıcı mı? Hangi yöntem size daha uygun?</span><span class="ask">Sınıfa: Toy Story'ye en benzer film içerik tabanlı yöntemde de Heat çıkar mıydı?</span>`;
+  }
+
+  $("#main").innerHTML = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}<em>${S.en}</em></h2></div>${body}`;
+  $("#main").classList.toggle("hidden-result", S.reveal && !revealed);
+  $("#task").innerHTML = task;
+  $("#reveal").disabled = !S.reveal;
+  $("#reveal").textContent = revealed ? "Sonucu gizle" : "Sonucu göster";
+  $("#prev").disabled = step===0; $("#next").disabled = step===STEPS.length-1;
+  document.querySelectorAll("#dots button").forEach((b,i)=> { if(i===step) b.setAttribute("aria-current","step"); else b.removeAttribute("aria-current"); });
+  const sa = $("#selA"); if(sa) sa.onchange = e => { state.A = +e.target.value; if(state.B===state.A) state.B = (state.A+2)%6; render(); };
+  const sb = $("#selB"); if(sb) sb.onchange = e => { state.B = +e.target.value; render(); };
+  const sm = $("#selMin"); if(sm) sm.onchange = e => { state.minOrtak = +e.target.value; render(); };
+  document.querySelectorAll(".substeps button").forEach(b => b.onclick = () => { state.sub = +b.dataset.sub; render(); });
+}
+
+function go(i){ step = Math.max(0, Math.min(STEPS.length-1, i)); revealed = false; if(step===3) state.sub = 3; render(); }
+$("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" title="${s.tr}">${i===STEPS.length-1?"Özet":i}</button>`).join("");
+document.querySelectorAll("#dots button").forEach((b,i)=> b.onclick = () => go(i));
+$("#prev").onclick = () => go(step-1);
+$("#next").onclick = () => go(step+1);
+$("#reveal").onclick = () => { revealed = !revealed; render(); };
+document.addEventListener("keydown", e => {
+  if(e.target.tagName==="SELECT") return;
+  if(e.key==="ArrowRight") go(step+1);
+  else if(e.key==="ArrowLeft") go(step-1);
+  else if(e.key===" "){ e.preventDefault(); if(STEPS[step].reveal){ revealed = !revealed; render(); } }
+});
+render();
+</script>
+</body>
+</html>
