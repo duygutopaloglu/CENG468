@@ -21,3 +21,4 @@ ogrenci_data/
 
 # Betiklerin ürettiği rapor ve csv dosyaları: her çalıştırmada yeniden oluşur
 Ciktilar/
+*.kept-*
