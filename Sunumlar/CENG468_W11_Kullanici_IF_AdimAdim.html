@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kullanıcı-Kullanıcı İşbirlikçi Filtreleme Adım Adım</title>
+<title>Kullanıcı Tabanlı İşbirlikçi Filtreleme · Adım Adım</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 </head>
 <body style="margin:0">
@@ -134,18 +134,37 @@ td.soru{background:var(--warn-soft);color:var(--drop);font-weight:700;text-align
 .bar{height:14px;background:var(--accent);border-radius:3px;display:inline-block;vertical-align:middle}
 .bar.red{background:var(--drop)}
 </style>
-
+<style>
+.kod{font-family:var(--font-mono);font-size:.9rem;background:#f3f6fa;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:8px 12px;white-space:pre;overflow-x:auto;color:#1f2d3d;margin:0}
+.kod .c{color:#7b8794}
+.kodbaslik{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin:0 0 4px}
+svg text{font-family:var(--font-body)}
+.fig{display:flex;justify-content:center}
+.fig svg{max-width:100%;height:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+td.izl{background:var(--accent-soft);color:var(--accent);font-weight:700}
+td.izl2{background:var(--orange-soft);color:var(--orange);font-weight:700}
+th.colh{background:var(--accent-soft);color:var(--accent)}
+th.colh2{background:var(--orange-soft);color:var(--orange)}
+td.off{color:#c6ccd3;background:#fafbfc}
+tr.out td{color:#9aa3ad;text-decoration:line-through}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:stretch}
+.flow .s{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);font-size:.9rem}
+.flow .s b{display:block;color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
+.flow .s.now{background:var(--orange-soft);border-color:var(--orange)}
+.flow .s.now b{color:var(--orange)}
+@media (max-width:860px){.flow{grid-template-columns:1fr 1fr}}
+.opgrid{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:8px;align-items:center}
+@media (max-width:1000px){.opgrid{grid-template-columns:1fr}}
+.opgrid .op{font-size:1.8rem}
+.compact th,.compact td{padding:5px 7px;font-size:.95rem}
+.compact th{font-size:.72rem}
+</style>
 <div class="wrap">
 <header>
-  <h1>Kullanıcı-Kullanıcı İşbirlikçi Filtreleme · adım adım<small>CENG468 · Hafta 11 · 5 kullanıcı · 6 gerçek film · defterle aynı sayılar</small></h1>
+  <h1>Kullanıcı Tabanlı İşbirlikçi Filtreleme · adım adım<small>CENG468 · Hafta 11 · defterin adımları, 5 kullanıcı × 6 film üzerinde elle</small></h1>
   <nav class="dots" id="dots" aria-label="Adımlar"></nav>
-  <div class="thr">
-    <label for="segH">Ortalama:</label>
-    <div class="seg" id="seg" role="group" aria-label="Ortalama tanımı">
-      <button type="button" id="segH" data-h="0" aria-pressed="true">ortak filmlerden</button>
-      <button type="button" data-h="1">tüm puanlardan</button>
-    </div>
-  </div>
 </header>
 
 <main id="main"></main>
@@ -162,11 +181,11 @@ td.soru{background:var(--warn-soft);color:var(--drop);font-weight:700;text-align
 </div>
 
 <script>
-// ---------- Veri: W10 araştırma notu B2 (C_01_puan_matrisi.csv). Filmler ml-latest-small movieId 1, 2, 6, 7, 10, 356; puanlar kurgu ----------
+// Küçük tablo: sunum (slayt 11, 14), H11 defterlerinin 0. bölümü ve ürün tabanlı sayfa ile aynı. Filmler gerçek (MovieLens), puanlar kurgu.
 const FILM = ["Toy Story","Jumanji","Heat","Sabrina","GoldenEye","Forrest Gump"];
 const KUL = ["A","B","C","D","E"];
 const N = null;
-let R0 = {
+const R = {
   A:[5,4,5,N,4,N],
   B:[3,1,2,N,1,3],
   C:[5,N,4,2,4,3],
@@ -175,293 +194,303 @@ let R0 = {
 };
 const HEDEF = "A";
 
-// ---------- Yardımcılar ----------
-const f4 = x => (Math.round(x*10000)/10000).toFixed(4).replace(".",",").replace("-","−");
-const f3 = x => (Math.round(x*1000)/1000).toFixed(3).replace(".",",").replace("-","−");
-const f2 = x => (Math.round(x*100)/100).toFixed(2).replace(".",",").replace("-","−");
+const fx = (x,d) => (Math.round(x*10**d)/10**d).toFixed(d).replace(".",",").replace("-","−");
+const f2 = x => fx(x,2), f3 = x => fx(x,3), f4 = x => fx(x,4);
 const fS = x => x===N ? "" : (Number.isInteger(x) ? String(x) : f2(x));
-const ve = arr => arr.length<=1 ? arr.join("") : arr.slice(0,-1).join(", ") + " ve " + arr[arr.length-1];
 const sum = a => a.reduce((s,x)=>s+x,0);
 const mean = a => sum(a)/a.length;
 const vals = r => r.filter(x=>x!==N);
 const ortakIdx = (u,v) => FILM.map((_,i)=>i).filter(i=>u[i]!==N && v[i]!==N);
-
-// Pearson; H=0: ortalama ortak filmlerden (pandas/surprise), H=1: tüm puanlardan (Aggarwal 2.1–2.2)
-function pearsonDetay(u,v,H){
+const ve = arr => arr.length<=1 ? arr.join("") : arr.slice(0,-1).join(", ") + " ve " + arr[arr.length-1];
+function pearson(u,v){
   const idx = ortakIdx(u,v);
-  if(idx.length<2) return {idx, sim:NaN, mu:NaN, mv:NaN, du:[], dv:[], pay:0, su:0, sv:0};
-  const mu = H ? mean(vals(u)) : mean(idx.map(i=>u[i]));
-  const mv = H ? mean(vals(v)) : mean(idx.map(i=>v[i]));
+  if(idx.length<2) return {idx, sim:NaN};
+  const mu = mean(idx.map(i=>u[i])), mv = mean(idx.map(i=>v[i]));
   const du = idx.map(i=>u[i]-mu), dv = idx.map(i=>v[i]-mv);
   const pay = sum(du.map((x,k)=>x*dv[k])), su = sum(du.map(x=>x*x)), sv = sum(dv.map(x=>x*x));
   const payda = Math.sqrt(su)*Math.sqrt(sv);
-  return {idx, sim: payda? pay/payda : NaN, mu, mv, du, dv, pay, su, sv, payda};
-}
-const pearson = (u,v,H) => pearsonDetay(u,v,H).sim;
-const cos0 = (u,v) => { const a=u.map(x=>x===N?0:x), b=v.map(x=>x===N?0:x); const n=Math.sqrt(sum(a.map(x=>x*x)))*Math.sqrt(sum(b.map(x=>x*x))); return n? sum(a.map((x,i)=>x*b[i]))/n : 0; };
-const cosO = (u,v) => { const idx=ortakIdx(u,v); const a=idx.map(i=>u[i]), b=idx.map(i=>v[i]); const n=Math.sqrt(sum(a.map(x=>x*x)))*Math.sqrt(sum(b.map(x=>x*x))); return n? sum(a.map((x,i)=>x*b[i]))/n : 0; };
-
-// tahmin: komsular = [[ad, sim], ...]; film indeksi j; basit ve Resnick
-function tahmin(R, hedef, j, komsular){
-  const kul = komsular.filter(([k])=>R[k][j]!==N);
-  if(!kul.length) return {basit:NaN, resnick:NaN, kul:[]};
-  const W = sum(kul.map(([,s])=>Math.abs(s)));
-  const basit = sum(kul.map(([k,s])=>s*R[k][j]))/W;
-  const ra = mean(vals(R[hedef]));
-  const resnick = ra + sum(kul.map(([k,s])=>s*(R[k][j]-mean(vals(R[k])))))/W;
-  return {basit, resnick, kul, W, ra};
+  return {idx, mu, mv, du, dv, pay, su, sv, payda, sim: payda ? pay/payda : NaN};
 }
 
-// ---------- Durum ----------
-let step = 0, H = 0, revealed = false;
-let state = { komsu:"B", film:5, k:2, neg:0, olcu:"pearson", sizinti:0 };
-try {
-  const s = JSON.parse(localStorage.getItem("kkif_state")||"{}");
-  if (s.step>=0) step = s.step; if (s.H===0||s.H===1) H = s.H;
-  if (s.state) state = Object.assign(state, s.state);
-} catch(e){}
-const save = () => { try { localStorage.setItem("kkif_state", JSON.stringify({step,H,state})); } catch(e){} };
+// Defterin akışı: izlediği filmler → %60 kuralı → korelasyon → eşik → ağırlıklı ortalama → öneri listesi
+const izledi = FILM.map((_,i)=>i).filter(i=>R[HEDEF][i]!==N);          // [0,1,2,4]
+const izlemedi = FILM.map((_,i)=>i).filter(i=>R[HEDEF][i]===N);        // [3,5]
+const ortakSay = k => izledi.filter(i=>R[k][i]!==N).length;
+const SINIR = izledi.length*60/100;                                       // 2,4
+const adaylar = KUL.filter(k=>k!==HEDEF && ortakSay(k) > SINIR);          // B, C, D
+const korel = Object.fromEntries(adaylar.map(k=>[k, pearson(R[HEDEF],R[k]).sim]));
+
+let step = 0, revealed = false;
+let state = { aday:"B", sub:3, esik:0.45, film:5, hesap:"dogru" };
+try { const s = JSON.parse(localStorage.getItem("w11_kul_v3")||"{}"); if(s.step>=0) step=s.step; if(s.state) state=Object.assign(state,s.state); } catch(e){}
+const save = () => { try { localStorage.setItem("w11_kul_v3", JSON.stringify({step,state})); } catch(e){} };
 
 const STEPS = [
-  { no:"Adım 0", tr:"Sorun: Toy Story'yi sevene Forrest Gump", en:"collaborative filtering", reveal:false },
-  { no:"Adım 1", tr:"Puan tablosu: kim kime benziyor?", en:"user × item matrix", reveal:true },
-  { no:"Adım 2", tr:"Ortalamayı çıkar", en:"mean-centering", reveal:true },
-  { no:"Adım 3", tr:"Pearson: dört işlem", en:"Pearson correlation", reveal:true },
-  { no:"Adım 4", tr:"Kosinüsle çözseydik?", en:"cosine vs Pearson", reveal:true },
-  { no:"Adım 5", tr:"Komşuları seç", en:"k nearest neighbours", reveal:true },
-  { no:"Adım 6", tr:"Tahmin: dört kutu ve bir beşincisi", en:"weighted average · Resnick", reveal:true },
-  { no:"Adım 7", tr:"Kopya tuzağı: gizli puan", en:"data leakage", reveal:true },
-  { no:"Özet", tr:"Ne öğrendik?", en:"user-based CF", reveal:false },
+  { no:"Fikir",   tr:"Bana benzeyenler ne beğendi?", en:"user-based collaborative filtering", reveal:false },
+  { no:"Adım 1",  tr:"Puan tablosu", en:"user_movie_df", reveal:true },
+  { no:"Adım 2",  tr:"A hangi filmleri izlemiş?", en:"movies_watched", reveal:true },
+  { no:"Adım 3",  tr:"Aynı filmleri kim izlemiş? %60 kuralı", en:"users_same_movies", reveal:true },
+  { no:"Adım 4a", tr:"İki kullanıcı ne kadar benzer?", en:"Pearson correlation", reveal:true },
+  { no:"Adım 4b", tr:"Komşuları seç: eşik", en:"top_users", reveal:true },
+  { no:"Adım 5",  tr:"Ağırlıklı puan: dört kutu", en:"weighted average", reveal:true },
+  { no:"Adım 6",  tr:"Öneri listesi", en:"user_based_recommender", reveal:true },
+  { no:"Özet",    tr:"Defterde neyin karşılığı ne?", en:"", reveal:false },
 ];
 
 const $ = s => document.querySelector(s);
 const rv = v => `<span class="rv">${v}</span>${revealed?"":'<span class="q" aria-hidden="true">?</span>'}`;
-const yorum = (title, lines) => `<div class="yorum rv"><h3>${title}</h3>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join("")}</div>`;
-const selKomsu = (id,val) => `<select id="${id}">${KUL.filter(k=>k!==HEDEF).map(k=>`<option ${k===val?"selected":""}>${k}</option>`).join("")}</select>`;
-const R = () => { if(!state.sizinti) return R0; const c = JSON.parse(JSON.stringify(R0)); c.A[5]=5; return c; };
+const yorum = (t, lines) => `<div class="yorum rv"><h3>${t}</h3>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join("")}</div>`;
+const kod = (satirlar, baslik="Defterde") => `<div><p class="kodbaslik">${baslik}</p><pre class="kod">${satirlar}</pre></div>`;
 
-// puan tablosu; opts: {hideCol: gizlenecek sütun (?), ort: ortalama sütunu, hi: vurgulanacak kullanıcılar, cols: gösterilecek film indeksleri, dev: sapma modu (kullanıcı -> [sapmalar] ) }
-function puanTablo(Rm, opts={}){
-  const cols = opts.cols || FILM.map((_,i)=>i);
-  let h = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${cols.map(i=>`<th class="c">${FILM[i]}</th>`).join("")}${opts.ort?`<th class="num">${opts.ortBaslik||"Ortalama"}</th>`:""}</tr></thead><tbody>`;
-  for(const k of (opts.rows||KUL)){
-    const cls = (opts.hi||[]).includes(k) ? ' class="sel"' : (k===HEDEF ? ' class="hi"' : '');
-    h += `<tr${cls}><td>${k}${k===HEDEF?' <span class="q">(hedef)</span>':""}</td>`;
-    for(const i of cols){
-      const x = Rm[k][i];
-      if(x===N) h += k===HEDEF ? `<td class="soru">?</td>` : `<td class="c bos">—</td>`;
-      else if(opts.dev && opts.dev[k]) { const d = opts.dev[k][i]; h += `<td class="c ${d>0?'hit':(d<0?'neg':'')}">${revealed? (d>0?"+":"")+f2(d) : '<span class="q">?</span>'}</td>`; }
-      else h += `<td class="c ${k===HEDEF?'hedef':''}">${fS(x)}</td>`;
-    }
-    if(opts.ort) h += `<td class="num">${rv(f2(opts.ortFn ? opts.ortFn(k) : mean(vals(Rm[k]))))}</td>`;
-    h += `</tr>`;
-  }
-  return h + `</tbody></table></div>`;
+// ---------- Görseller (SVG) ----------
+function kisi(x, y, renk, ad){
+  return `<g><circle cx="${x}" cy="${y-22}" r="13" fill="${renk}"/><rect x="${x-17}" y="${y-6}" width="34" height="40" rx="12" fill="${renk}"/>
+    <text x="${x}" y="${y+56}" text-anchor="middle" font-size="15" font-weight="600" fill="${renk}">${ad}</text></g>`;
+}
+function filmKutu(x, y, metin, renk, dolgu){
+  return `<g><rect x="${x}" y="${y}" width="150" height="30" rx="6" fill="${dolgu}" stroke="${renk}" stroke-width="1.5"/>
+    <text x="${x+75}" y="${y+20}" text-anchor="middle" font-size="13.5" fill="${renk}">${metin}</text></g>`;
+}
+function semaFikir(){
+  const mavi="#1f5f8b", yesil="#0e7c86", kir="#b4362b";
+  const sol = [["Toy Story · 5",60],["Heat · 5",110],["GoldenEye · 4",160]];
+  const sag = [["Toy Story · 3",60],["Heat · 2",110],["GoldenEye · 1",160]];
+  let s = `<svg viewBox="0 0 760 300" width="760" role="img" aria-label="Kullanıcı tabanlı filtreleme şeması">
+  <defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${mavi}"/></marker>
+  <marker id="ok2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${yesil}"/></marker>
+  <marker id="ok3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${kir}"/></marker></defs>`;
+  sol.forEach(([t,y])=>{ s+=filmKutu(10,y,t,mavi,"#fff"); s+=`<line x1="230" y1="125" x2="165" y2="${y+15}" stroke="${mavi}" stroke-width="1.6" marker-end="url(#ok)"/>`; });
+  s += kisi(255,130,mavi,"A (hedef)");
+  s += `<line x1="290" y1="128" x2="470" y2="128" stroke="#5b6673" stroke-width="1.6" stroke-dasharray="0" marker-end="url(#ok)" marker-start="url(#ok)"/>
+        <text x="380" y="96" text-anchor="middle" font-size="13" fill="#5b6673">benzer: aynı filmleri</text><text x="380" y="112" text-anchor="middle" font-size="13" fill="#5b6673">benzer biçimde puanlamış</text>`;
+  s += kisi(505,130,yesil,"B (komşu)");
+  sag.forEach(([t,y])=>{ s+=filmKutu(600,y,t,yesil,"#fff"); s+=`<line x1="530" y1="125" x2="597" y2="${y+15}" stroke="${yesil}" stroke-width="1.6" marker-end="url(#ok2)"/>`; });
+  s += filmKutu(600,210,"Forrest Gump · 3",kir,"#fbe6e3");
+  s += `<line x1="530" y1="140" x2="597" y2="225" stroke="${kir}" stroke-width="1.6" marker-end="url(#ok3)"/>
+        <path d="M600 238 C 480 262, 330 262, 268 182" fill="none" stroke="${kir}" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ok3)"/>
+        <text x="430" y="290" text-anchor="middle" font-size="13" fill="${kir}">öneri: A Forrest Gump'ı izlemedi, ona benzeyen B izlemiş</text>`;
+  return `<div class="fig">${s}</svg></div>`;
+}
+// İki kullanıcının ortak filmlerdeki puanları: çizgiler birlikte inip çıkıyor mu?
+function cizgi(u, v, adU, adV){
+  const idx = ortakIdx(R[u], R[v]);
+  const W=600, H=230, L=64, Rr=64, T=16, B=48;
+  const x = i => L + (idx.length===1 ? (W-L-Rr)/2 : i*(W-L-Rr)/(idx.length-1));
+  const y = p => T + (5-p)*(H-T-B)/5;
+  const mU = mean(idx.map(i=>R[u][i])), mV = mean(idx.map(i=>R[v][i]));
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${adU} ve ${adV} puanları">`;
+  for(let p=0;p<=5;p++) s += `<line x1="${L}" x2="${W-Rr}" y1="${y(p)}" y2="${y(p)}" stroke="#eef1f4"/><text x="${L-40}" y="${y(p)+4}" font-size="12" text-anchor="end" fill="#5b6673">${p}</text>`;
+  const seri = (k, renk, ort) => {
+    s += `<line x1="${L}" x2="${W-Rr}" y1="${y(ort)}" y2="${y(ort)}" stroke="${renk}" stroke-dasharray="4 4" stroke-width="1.2"/>`;
+    s += `<polyline fill="none" stroke="${renk}" stroke-width="2.5" points="${idx.map((i,j)=>`${x(j)},${y(R[k][i])}`).join(" ")}"/>`;
+    idx.forEach((i,j)=>{ s += `<circle cx="${x(j)}" cy="${y(R[k][i])}" r="5" fill="${renk}"/>`; });
+  };
+  seri(u,"#1f5f8b",mU); seri(v,"#c55a11",mV);
+  idx.forEach((i,j)=>{ s += `<text x="${x(j)}" y="${H-22}" font-size="13" text-anchor="middle" fill="#17202a">${FILM[i]}</text>`; });
+  s += `</svg>`;
+  return `<div class="col"><div class="fig">${s}</div><div class="legend"><span><i style="background:#1f5f8b"></i>${adU} (ortalama ${f2(mU)}, kesikli)</span><span><i style="background:#c55a11"></i>${adV} (ortalama ${f2(mV)}, kesikli)</span></div></div>`;
 }
 
 function render(){
   const S = STEPS[step];
-  const Rm = R();
-  $("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" data-i="${i}" ${i===step?'aria-current="step"':''} title="${s.tr}">${i===STEPS.length-1?"Σ":i}</button>`).join("");
-  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h===H)));
+  $("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" data-i="${i}" ${i===step?'aria-current="step"':''} title="${s.tr}">${i===STEPS.length-1?"Σ":(i===0?"F":i<=4?i:(i===5?"4b":i-1))}</button>`).join("");
   $("#prev").disabled = step===0; $("#next").disabled = step===STEPS.length-1;
   $("#reveal").hidden = !S.reveal;
   $("#reveal").textContent = revealed ? "Sonucu gizle" : "Sonucu göster";
+  const head = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}${S.en?`<em>${S.en}</em>`:""}</h2></div>`;
   let body = "", task = "";
-  const head = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}<em>${S.en}</em></h2></div>`;
-  const sims = KUL.filter(k=>k!==HEDEF).map(k=>[k, pearson(Rm[HEDEF],Rm[k],H)]);
-  const simsSirali = sims.slice().sort((a,b)=>b[1]-a[1]);
 
-  // ---------- Adım 0 ----------
+  // ---------- Fikir ----------
   if(step===0){
-    body = `<p class="lead">Geçen hafta filmleri <b>türleriyle</b> tanımladık. Toy Story: <span class="q">Adventure·Animation·Children·Comedy·Fantasy</span>; Forrest Gump: <span class="q">Comedy·Drama·Romance·War</span>. Ortak tür yok denecek kadar az → kosinüs ≈ 0. Oysa Toy Story'yi sevenlerin çoğu Forrest Gump'ı da sever. <b>İçerik bu bağı göremez.</b></p>
-    <div class="mini">
-      <div class="b"><h3>Sepet analizi (W6) · fatura × ürün</h3><table><tr><th></th><th class="c">çay</th><th class="c">fincan</th></tr><tr><td>F1</td><td class="c one">1</td><td class="c one">1</td></tr><tr><td>F2</td><td class="c zero">0</td><td class="c one">1</td></tr></table><p class="q" style="margin:6px 0 0">Kim neyi <b>birlikte</b> aldı?</p></div>
-      <div class="b"><h3>İçerik tabanlı (W10) · film × tür</h3><table><tr><th></th><th class="c">Comedy</th><th class="c">War</th></tr><tr><td>Toy Story</td><td class="c one">1</td><td class="c zero">0</td></tr><tr><td>F. Gump</td><td class="c one">1</td><td class="c one">1</td></tr></table><p class="q" style="margin:6px 0 0">Film <b>neye benziyor</b>?</p></div>
-      <div class="b now"><h3>Bugün · kullanıcı × film</h3><table><tr><th></th><th class="c">Toy Story</th><th class="c">F. Gump</th></tr><tr><td>A</td><td class="c one">5</td><td class="soru">?</td></tr><tr><td>B</td><td class="c one">3</td><td class="c one">3</td></tr></table><p class="q" style="margin:6px 0 0">Kim <b>kime</b> benziyor?</p></div>
+    body = `<p class="lead">Kullanıcı tabanlı yöntem önce <b>bana benzeyen kişileri</b> (komşularımı) bulur. Komşularımın beğendiği ama benim izlemediğim filmler bana önerilir. "Benzemek" aynı filmleri izlemek değil, aynı filmleri <b>benzer biçimde puanlamaktır</b>.</p>
+    ${semaFikir()}
+    <div class="flow">
+      <div class="s"><b>Adım 1–2</b>Puan tablosu ve A'nın izlediği filmler</div>
+      <div class="s"><b>Adım 3</b>A'nın filmlerini yeterince izlemiş adaylar</div>
+      <div class="s"><b>Adım 4</b>Adaylardan A'ya gerçekten benzeyenler (komşular)</div>
+      <div class="s now"><b>Adım 5–6</b>Komşuların puanından A için tahmin ve öneri</div>
     </div>
-    <div class="two">
-      <div class="panel"><h3>Gerçek veri (ml-latest-small)</h3><p><b>154</b> kişi ikisini de puanlamış, <b>81</b>'i ikisine de 4 ve üstü vermiş. Toy Story'ye ≥ 4 verenlerin Forrest Gump ortalaması <b>4,26</b>; düşük verenlerinki <b>3,83</b>; genel 4,16. Puan tablosu bağı görüyor.</p></div>
-      <div class="panel"><h3>Yöntemin tek cümlesi</h3><p><b>Bana benzer puan veren kullanıcıları bul; onların beğendiği, benim izlemediğim filmleri benzerlikle ağırlıklandırarak öner.</b> Üç iş: benzerliği ölç, komşuları seç, puanı tahmin et.</p></div>
-    </div>
-    <div class="note warn"><b>Boş ≠ 0.</b> Film × tür tablosunda 0 "o türde değil" demekti (gerçek bilgi). Kullanıcı × film tablosunda boş hücre "<b>bilgi yok</b>" demek, düşük puan değil. Bugünün yarısı bu cümle.</div>`;
-    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 0 · Hocanın eski cümlesini düzeltin: "A'nın izlediği filmleri izleyenlerin izlediği diğer filmleri öner." Hangi üç şey eksik?</span><span class="ask">Sınıfa: Bu bağı hangi veri görebilir?</span>`;
+    <div class="note">Bu sayfanın her adımı <b>H11 kullanıcı tabanlı defterin</b> aynı numaralı adımıdır. Defter aynı işi 606 kullanıcı ve 437 filmle yapar; burada 5 kullanıcı ve 6 filmle elle yapıyoruz.</div>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Şemayı okuyun: A ile B neden "benzer"? Puanları aynı mı?</span><span class="ask">Sınıfa: Bir arkadaşınıza film önerirken onun hangi arkadaşının zevkine güvenirsiniz?</span>`;
   }
 
   // ---------- Adım 1 ----------
   if(step===1){
-    body = `<p class="lead">Sunumdaki tablo: geçen haftanın beş filmi + Forrest Gump; puanlar bizim kurgumuz, filmler gerçek. Hedef <b>A</b>; A'nın iki boşu var: Sabrina ve Forrest Gump. Ortalama sütununu açmadan önce: A'ya en çok kim benziyor?</p>
-    ${puanTablo(Rm,{ort:true})}
-    <div class="formula">Kodda: R = pd.DataFrame([...], index=list("ABCDE"), columns=[...])   ·   Excel: B2:G6 puanlar, H2 =ORTALAMA(B2:G2) (boş hücreyi otomatik atlar)</div>
-    ${yorum("Okuması", [
-      `Ortalamalar: ${KUL.map(k=>`${k} ${f2(mean(vals(Rm[k])))}`).join(" · ")}. A cömert (hep 4–5), B cimri (hep 1–3), E'nin ortalaması 1,75.`,
-      `Göz kararıyla çoğu kişi "C" der: puanları A'ya en yakın olan o. Ama puanların <b>yakın</b> olması ile zevkin <b>benzer</b> olması aynı şey değil. B'ye bakın: hiçbir puanı A'nınkiyle aynı değil; yine de A'nın yüksek verdiği filmlere (Toy Story, Heat) o da kendi ölçeğinde yüksek vermiş.`,
-      `Tasarım: A ile B aynı desen farklı ölçek; D, A'nın tersi; E ile A'nın yalnız 2 ortak filmi var. Bu dördü dersin dört tuzağı.`,
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map(f=>`<th class="c">${f}</th>`).join("")}</tr></thead><tbody>`;
+    KUL.forEach(k=>{ t += `<tr${k===HEDEF?' class="hi"':''}><td><b>${k}</b></td>${R[k].map(x=> x===N ? (k===HEDEF?`<td class="soru">?</td>`:`<td class="c bos">—</td>`) : `<td class="c">${x}</td>`).join("")}</tr>`; });
+    t += `</tbody></table></div>`;
+    const bos = KUL.reduce((s,k)=>s+R[k].filter(x=>x===N).length,0);
+    body = `<p class="lead">Satırlar kullanıcı, sütunlar film, hücreler puan (1–5). Boş hücre o kişinin o filmi <b>izlemediği</b> anlamına gelir, düşük puan değildir. Öneri yapacağımız kişi <b>A</b>. A'nın iki filmi boş.</p>
+    ${t}
+    ${kod(`user_movie_df = common_movies.pivot_table(index=["userId"], columns=["title"], values="rating")\nuser_movie_df.shape    <span class="c"># defterde (606, 437)</span>`)}
+    ${yorum("Sonuç", [
+      `Tablodaki 30 hücreden ${bos} tanesi boş. Gerçek veride (606 × 437) dolu hücre oranı yalnız %15,4.`,
+      `A'nın boş hücreleri: <b>${izlemedi.map(i=>FILM[i]).join(" ve ")}</b>. Bu iki film için A'nın kaç puan vereceğini tahmin edeceğiz.`,
     ])}`;
-    task = `<span class="lbl">Excel'de siz</span><span>Adım 1 · 5 × 6 tabloyu yazın (boşları boş bırakın), her satıra =ORTALAMA ekleyin.</span><span class="ask">Sınıfa (sonucu açmadan): A'ya en çok kim benziyor? Göz kararı; tahmininizi not edin.</span>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 1 · Tabloyu defterinize kopyalayın. Her satırın ortalamasını yazın (boşları atlayın).</span><span class="ask">Sınıfa: Göz kararı, A'ya en çok kim benziyor?</span>`;
   }
 
   // ---------- Adım 2 ----------
   if(step===2){
-    const k = state.komsu;
-    const d = pearsonDetay(Rm[HEDEF], Rm[k], H);
-    const dev = {}; dev[HEDEF] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[HEDEF][i]-d.mu : N); dev[k] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[k][i]-d.mv : N);
-    const devRm = {}; devRm[HEDEF] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[HEDEF][i] : N); devRm[k] = FILM.map((_,i)=> d.idx.includes(i) ? Rm[k][i] : N);
-    const ayni = d.du.map((x,i)=>Math.sign(x)===Math.sign(d.dv[i])).filter(Boolean).length;
-    body = `<p class="lead">İnsanlar aynı ölçeği kullanmaz: "4" biri için "iyi", öbürü için "en iyilerden". Her puandan <b>o kullanıcının kendi ortalamasını</b> çıkarıyoruz; geriye "ortalamasının ne kadar üstünde / altında" kalıyor. Geçen hafta kullanıcı profilinde aynı şeyi yaptık (Adım 7); bugün puan tablosunda.</p>
-    <div class="toolbar"><label>A ile kim? ${selKomsu("selK", k)}</label><span class="hint">Yalnız <b>ikisinin de puanladığı</b> filmler; sağ üstte ortalamanın nereden alındığını değiştirebilirsiniz.</span></div>
-    <div class="two">
-      <div class="col"><h3 style="font-size:.9rem;color:var(--muted)">Ham puanlar (ortak ${d.idx.length} film)</h3>${puanTablo(devRm,{rows:[HEDEF,k], cols:d.idx, ort:true, ortBaslik:H?"ort. (tüm)":"ort. (ortak)", ortFn:(u)=>u===HEDEF?d.mu:d.mv})}</div>
-      <div class="col"><h3 style="font-size:.9rem;color:var(--muted)">Sapmalar: puan − kendi ortalaması</h3>${puanTablo(devRm,{rows:[HEDEF,k], cols:d.idx, dev})}</div>
-    </div>
-    <div class="formula">Sapma = puan − ORTALAMA(kullanıcının ${H?"tüm":"ortak"} puanları)   ·   Excel: =B2-$H2   ·   Kodda: u[m] - u[m].mean()</div>
-    ${yorum("Okuması", [
-      `A'nın ${H?"tüm":"ortak"} ortalaması ${f2(d.mu)}, ${k}'nin ${f2(d.mv)}. Sapmalar: A ${d.du.map(x=>(x>0?"+":"")+f2(x)).join(" ")} · ${k} ${d.dv.map(x=>(x>0?"+":"")+f2(x)).join(" ")}.`,
-      k==="B" ? `Ham puanların <b>hiçbiri</b> aynı değil; sapmaların işaret deseni <b>${ayni}/${d.idx.length} filmde aynı</b>: ikisi de aynı filmleri "ortalamamın üstü" sayıyor. Cimri B, cömert A ile aynı zevkte.` : `İşaret deseni ${ayni}/${d.idx.length} filmde aynı. ${k==="D"?"D, A'nın yüksek dediğine düşük diyor: ters desen.":""}${k==="E"?"Yalnız 2 ortak film: iki noktadan her zaman bir doğru geçer; bir sonraki adımda ±1 çıkacak.":""}${k==="C"?"C ile A puanları yakın ama desen kısmen farklı: GoldenEye'a A düşük, C yüksek demiş.":""}`,
-      `Gerçek veride (610 kullanıcı) ortalamalar 1,275 ile 5,0 arasında; kullanıcı 53 bütün 20 filmine 5 vermiş → sapmaları sıfır, kimseye benzetilemez.`,
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map((f,i)=>`<th class="c ${izledi.includes(i)?'colh':''}">${f}</th>`).join("")}</tr></thead><tbody>`;
+    KUL.forEach(k=>{ t += `<tr${k===HEDEF?' class="sel"':''}><td><b>${k}</b></td>${R[k].map((x,i)=>{
+      if(k===HEDEF) return x===N ? `<td class="soru">?</td>` : `<td class="c izl">${x}</td>`;
+      return x===N ? `<td class="c bos">—</td>` : `<td class="c ${izledi.includes(i)?'':'off'}">${x}</td>`; }).join("")}</tr>`; });
+    t += `</tbody></table></div>`;
+    body = `<p class="lead">Önce A'nın satırına bakıyoruz: dolu hücreler A'nın izlediği filmler. Bundan sonra yalnız bu sütunlarla çalışacağız, çünkü A'ya benzerliği ancak A'nın puanladığı filmler üzerinden ölçebiliriz.</p>
+    ${t}
+    ${kod(`random_user_df = user_movie_df[user_movie_df.index == random_user]\nmovies_watched = random_user_df.columns[random_user_df.notna().any()].tolist()\nmovies_watched_df = user_movie_df[movies_watched]`)}
+    ${yorum("Sonuç", [
+      `<code>movies_watched</code> = ${rv(izledi.map(i=>FILM[i]).join(", "))} (${izledi.length} film).`,
+      `<code>movies_watched_df</code> tablonun yalnız bu ${izledi.length} sütunudur (mavi). Defterde kullanıcı 505 dokuz film izlemiş, tablo 606 × 9.`,
     ])}`;
-    task = `<span class="lbl">Excel'de siz</span><span>Adım 2 · A ve ${k} için yalnız ortak filmlerin ortalamasını (ORTALAMAEĞER ya da elle) alın; sapma satırlarını yazın.</span><span class="ask">Sınıfa: A ile B'nin hiçbir puanı aynı değil. Sapmalara bakınca ne görüyorsunuz?</span>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 2 · A'nın izlediği filmlerin sütunlarını işaretleyin; diğer sütunların üstünü çizin.</span><span class="ask">Sınıfa: Neden A'nın izlemediği filmlere bakmıyoruz?</span>`;
   }
 
   // ---------- Adım 3 ----------
   if(step===3){
-    const k = state.komsu;
-    const d = pearsonDetay(Rm[HEDEF], Rm[k], H);
-    const sub = state.sub||0;
-    const carp = d.du.map((x,i)=>x*d.dv[i]);
-    body = `<p class="lead">Benzerlik = sapmaların kosinüsü. Geçen haftanın formülü; tek fark önce ortalamanın çıkarılması. Adı <b>Pearson korelasyonu</b>; −1 ile +1 arasında. Geçen hafta kosinüs negatif olamıyordu (hep 0/1 çarpıyorduk); bugün olabilir.</p>
-    <div class="toolbar"><label>A ile kim? ${selKomsu("selK", k)}</label>
-      <div class="substeps">${["1 · çarp","2 · topla","3 · kareler ve kök","4 · böl"].map((t,i)=>`<button type="button" data-sub="${i}" class="${sub>=i?'on':''}">${t}</button>`).join("")}</div></div>
-    <div class="formula">sim(A,${k}) = <b>Σ (sapmaA · sapma${k})</b> / ( √Σ sapmaA² · √Σ sapma${k}² )</div>
-    <div class="panel scroll"><table><thead><tr><th></th>${d.idx.map(i=>`<th class="c">${FILM[i]}</th>`).join("")}<th class="num">toplam</th></tr></thead><tbody>
-      <tr><td>sapma A</td>${d.du.map(x=>`<td class="c ${x>0?'hit':'neg'}">${(x>0?"+":"")+f2(x)}</td>`).join("")}<td class="num"></td></tr>
-      <tr><td>sapma ${k}</td>${d.dv.map(x=>`<td class="c ${x>0?'hit':'neg'}">${(x>0?"+":"")+f2(x)}</td>`).join("")}<td class="num"></td></tr>
-      ${sub>=0?`<tr><td>çarpım</td>${carp.map(x=>`<td class="c ${x>0?'val':'neg'}">${(x>0?"+":"")+f4(x)}</td>`).join("")}<td class="num">${sub>=1?rv(f4(d.pay)):'<span class="q">?</span>'}</td></tr>`:""}
-      ${sub>=2?`<tr><td>sapma A²</td>${d.du.map(x=>`<td class="c">${f4(x*x)}</td>`).join("")}<td class="num">${rv(f4(d.su))} → √ = ${rv(f4(Math.sqrt(d.su)))}</td></tr>
-      <tr><td>sapma ${k}²</td>${d.dv.map(x=>`<td class="c">${f4(x*x)}</td>`).join("")}<td class="num">${rv(f4(d.sv))} → √ = ${rv(f4(Math.sqrt(d.sv)))}</td></tr>`:""}
-    </tbody></table></div>
-    ${sub>=3?`<p class="big">sim(A,${k}) = ${f4(d.pay)} / (${f4(Math.sqrt(d.su))} × ${f4(Math.sqrt(d.sv))}) = ${f4(d.pay)} / ${f4(d.payda)} = <span class="res">${rv(f4(d.sim))}</span></p>`:""}
-    <div class="formula">Excel: =TOPLA.ÇARPIM(sapmaA; sapma${k}) / (KAREKÖK(TOPKARE(sapmaA)) * KAREKÖK(TOPKARE(sapma${k})))   ·   Kodda: R.T.corr().loc["A"]   (pandas ortalamayı ortak filmlerden alır)</div>
-    ${yorum("Okuması", [
-      `Dört komşunun tamamı (${H?"tüm-puan":"ortak-film"} ortalamasıyla): ${simsSirali.map(([n,s])=>`${n} ${f4(s)}`).join(" · ")}.`,
-      H ? `Bu, Aggarwal'ın kitabındaki tanım (denk. 2.1–2.2): ortalama kullanıcının <b>tüm</b> puanlarından. pandas ve scikit-surprise ise ortak filmlerden alır (sağ üstten geçin: B 0,9045, E −1). Sayılar değişir, bu örnekte sıralama değişmez; <b>kod hatası değil, tanım farkı</b>.` : `Göz kararıyla "en benzer" dediğimiz C ikinci; cimri B birinci. D negatif: A'nın sevdiğini sevmiyor. E −1: iki ortak filmle Pearson zorunlu olarak ±1 çıkar — bilgi değil, veri azlığı (sağ üstten "tüm puanlardan" seçince −0,894'e iner).`,
-      `Gerçek veride 185.745 kullanıcı çiftinin %28,7'sinde Pearson hesaplanamaz (ortak film 0 ya da 1); tam 2 ortak filmli çiftlerin %47'sinde |corr| = 1.`,
+    const maxO = izledi.length;
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${izledi.map(i=>`<th class="c colh">${FILM[i]}</th>`).join("")}<th class="num">ortak film</th><th>sayı</th><th>aday mı? (&gt; ${f2(SINIR).replace(",00","")})</th></tr></thead><tbody>`;
+    KUL.forEach(k=>{
+      const o = ortakSay(k), ok = k!==HEDEF && o > SINIR;
+      t += `<tr class="${k===HEDEF?'dim':(ok?'':'out')}"><td><b>${k}</b>${k===HEDEF?' <span class="q">(kendisi)</span>':''}</td>${izledi.map(i=>R[k][i]===N?`<td class="c bos">—</td>`:`<td class="c izl">✓</td>`).join("")}
+        <td class="num">${o}</td><td><span class="bar" style="width:${Math.round(110*o/maxO)}px"></span></td><td>${k===HEDEF?'—':rv(ok?"✓ aday":"✗ elendi")}</td></tr>`; });
+    t += `</tbody></table></div>`;
+    body = `<p class="lead">Her kullanıcı A'nın ${izledi.length} filminden kaçını izlemiş? Sayıyoruz. Sonra kuralı uyguluyoruz: A'nın filmlerinin <b>%60'ından fazlasını</b> izlemiş olanlar aday olur. Az ortak filme dayanan benzerlik güvenilir değildir.</p>
+    ${t}
+    <div class="formula">sınır = ${izledi.length} × 60 / 100 = <b>${f2(SINIR)}</b>  →  en az 3 ortak film</div>
+    ${kod(`user_movie_count = movies_watched_df.T.notnull().sum()\nperc = len(movies_watched) * 60 / 100\nusers_same_movies = user_movie_count[user_movie_count["movie_count"] > perc]["userId"]`)}
+    ${yorum("Sonuç", [
+      `Adaylar: <b>${ve(adaylar)}</b>. E'nin A ile yalnız ${ortakSay("E")} ortak filmi var, elendi.`,
+      `A'nın kendisi de A'nın bütün filmlerini izlemiştir, kuralı geçer. Defterde bu yüzden A (kullanıcı 505) aday listesine bir kez daha giriyor ve kod hata veriyor (🐞 hata avı). Aday listesinden kendisini çıkarmak gerekir.`,
+      `Dikkat: kural izlemeye bakar, beğenmeye bakmaz. D aday oldu, ama A'nın sevdiklerini sevmemiş olabilir. Bunu bir sonraki adımdaki korelasyon ayıracak.`,
     ])}`;
-    task = `<span class="lbl">Excel'de siz</span><span>Adım 3 · A–${k} için çarpım satırı, TOPLA.ÇARPIM, iki TOPKARE ve KAREKÖK; sonucu KORELASYON(…) ile karşılaştırın (KORELASYON boş hücreli çiftleri atlar mı? deneyin).</span><span class="ask">Sınıfa: A ile B'nin hiçbir puanı aynı değil; neden en benzer?</span>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 3 · Her kullanıcının A ile ortak film sayısını yazın, sınırı hesaplayın, adayları işaretleyin.</span><span class="ask">Sınıfa: A 10 film izlemiş olsaydı en az kaç ortak film gerekirdi?</span>`;
   }
 
-  // ---------- Adım 4 ----------
+  // ---------- Adım 4a ----------
   if(step===4){
-    const rows = KUL.filter(k=>k!==HEDEF).map(k=>({k, p:pearson(Rm[HEDEF],Rm[k],H), c0:cos0(Rm[HEDEF],Rm[k]), co:cosO(Rm[HEDEF],Rm[k])}));
-    const top = key => rows.slice().sort((a,b)=>b[key]-a[key]).slice(0,2).map(r=>r.k);
-    const sira = key => rows.slice().sort((a,b)=>b[key]-a[key]).map(r=>`${r.k} ${f3(r[key])}`).join(" > ");
-    body = `<p class="lead">Geçen haftanın ham kosinüsünü aynı tabloya uygularsak? İki sürüm: boşları <b>0 sayan</b> (<span class="q">cosine_similarity(R.fillna(0))</span>) ve <b>yalnız ortak filmleri</b> kullanan.</p>
-    <div class="panel scroll"><table><thead><tr><th>Komşu</th><th class="num">Pearson</th><th class="num">Kosinüs (boş = 0)</th><th class="num">Kosinüs (yalnız ortak)</th><th class="num">ortak film</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr><td>${r.k}</td><td class="num ${r.p<0?'neg':'val'}">${f4(r.p)}</td><td class="num">${rv(f4(r.c0))}</td><td class="num">${rv(f4(r.co))}</td><td class="num">${ortakIdx(Rm[HEDEF],Rm[r.k]).length}</td></tr>`).join("")}
-    </tbody></table></div>
-    <div class="three">
-      <div class="box"><h3>Pearson · k = 2</h3><p class="big">{${top("p").join(", ")}}</p><p class="q">${sira("p")}</p></div>
-      <div class="box now"><h3>Kosinüs (boş = 0) · k = 2</h3><p class="big">${rv(`{${top("c0").join(", ")}}`)}</p><p class="q rv">${sira("c0")}</p></div>
-      <div class="box"><h3>Kosinüs (yalnız ortak) · k = 2</h3><p class="big">${rv(`{${top("co").join(", ")}}`)}</p><p class="q rv">${sira("co")}</p></div>
+    const k = adaylar.includes(state.aday) ? state.aday : adaylar[0];
+    const p = pearson(R[HEDEF], R[k]);
+    const sub = state.sub;
+    const carp = p.du.map((x,i)=>x*p.dv[i]);
+    body = `<p class="lead">Aday olmak yetmez: A'ya <b>gerçekten benziyor mu</b>? İki kişinin ortak filmlerdeki puanlarını yan yana koyup çizgilerin <b>birlikte inip çıkıp çıkmadığına</b> bakarız. Bunu sayıya çeviren ölçü Pearson korelasyonudur: −1 ile +1 arası.</p>
+    <div class="toolbar"><label>A ile hangi aday? <select id="selAday">${adaylar.map(a=>`<option ${a===k?"selected":""}>${a}</option>`).join("")}</select></label>
+      <div class="substeps">${["1 · ortalamayı çıkar","2 · çarp ve topla","3 · kareler ve kök","4 · böl"].map((t,i)=>`<button type="button" data-sub="${i}" class="${sub>=i?'on':''}">${t}</button>`).join("")}</div></div>
+    <div class="two">
+      ${cizgi(HEDEF, k, "A", k)}
+      <div class="panel scroll compact"><table><thead><tr><th>Film</th><th class="c">A</th><th class="c">${k}</th>${sub>=0?'<th class="c">A − ort.</th><th class="c">'+k+' − ort.</th>':''}${sub>=1?'<th class="c">çarpım</th>':''}</tr></thead><tbody>
+        ${p.idx.map((i,j)=>`<tr><td>${FILM[i]}</td><td class="c">${R[HEDEF][i]}</td><td class="c">${R[k][i]}</td>
+          ${sub>=0?`<td class="c ${p.du[j]>0?'hit':(p.du[j]<0?'neg':'')}">${rv((p.du[j]>0?"+":"")+f2(p.du[j]))}</td><td class="c ${p.dv[j]>0?'hit':(p.dv[j]<0?'neg':'')}">${rv((p.dv[j]>0?"+":"")+f2(p.dv[j]))}</td>`:''}
+          ${sub>=1?`<td class="c ${carp[j]>=0?'val':'neg'}">${rv((carp[j]>0?"+":"")+f4(carp[j]))}</td>`:''}</tr>`).join("")}
+        <tr><td><b>ortalama / toplam</b></td><td class="c">${f2(p.mu)}</td><td class="c">${f2(p.mv)}</td>${sub>=0?'<td></td><td></td>':''}${sub>=1?`<td class="c"><b>${rv(f4(p.pay))}</b></td>`:''}</tr>
+        ${sub>=2?`<tr><td>sapma kareleri toplamı</td><td></td><td></td><td class="c">${rv(f4(p.su))}</td><td class="c">${rv(f4(p.sv))}</td><td></td></tr>`:''}
+      </tbody></table></div>
     </div>
+    ${sub>=3?`<p class="big">sim(A,${k}) = ${rv(f4(p.pay))} / (√${rv(f4(p.su))} × √${rv(f4(p.sv))}) = ${rv(f4(p.pay))} / ${rv(f4(p.payda))} = <span class="res">${rv(f4(p.sim))}</span></p>`:''}
+    ${kod(`final_df.T.corr()    <span class="c"># .T: kullanıcılar sütun olsun, corr() sütunlar arasında hesaplar</span>`)}
     ${yorum("Okuması", [
-      `Ölçü seçimi <b>komşuyu değiştirdi</b>: Pearson {${top("p").join(", ")}}, kosinüs {${top("c0").join(", ")}}. 1–5 arası puanlar hep pozitif olduğundan bütün vektörler aynı yöne bakar; yalnız-ortak kosinüs ${f2(Math.min(...rows.map(r=>r.co)))}–${f2(Math.max(...rows.map(r=>r.co)))} arasına sıkışır, ayırt etmez. Cimri B geride kalır, A'nın tersi zevkteki D öne çıkar.`,
-      `Boş = 0 sürümünde E'nin iki boşu "0 puan" sayıldı: ${f3(rows[3].co)} → ${f3(rows[3].c0)}. Bu, geçen haftaki "boş ≠ 0" cümlesinin sayısı (MMDS s. 334).`,
-      `Literatür: puanlı veride kullanıcı-kullanıcı için Pearson (Herlocker 2002); öğe-öğe için düzeltilmiş kosinüs (Sarwar 2001); 0/1 veride (aldı/almadı) kosinüs ya da Jaccard.`,
+      k==="B" ? `A ile B'nin hiçbir puanı aynı değil (A cömert, B cimri), ama çizgiler birlikte iniyor ve çıkıyor: ikisi de Toy Story ve Heat'i ortalamasının üstünde, Jumanji ve GoldenEye'ı altında puanlamış. Bütün çarpımlar pozitif. Korelasyon <b>0,9045</b>.` : "",
+      k==="C" ? `C'nin puanları A'nınkilere yakın (5, 4, 4), ama desen kısmen farklı: GoldenEye'a A ortalamasının altında, C ortalamasının üstünde puan vermiş. Bir çarpım negatif. Korelasyon <b>0,5000</b>.` : "",
+      k==="D" ? `D'nin çizgisi A'nınkinin tersine hareket ediyor: A'nın yüksek verdiği Heat'e D düşük, A'nın düşük verdiği GoldenEye'a D yüksek vermiş. Korelasyon <b>−0,5000</b>: zevkleri ters yönde.` : "",
+      `Üç adayın korelasyonu: ${adaylar.map(a=>`${a} ${f4(korel[a])}`).join(" · ")}. Göz kararı çoğu kişi C der; Pearson'a göre en benzer B.`,
     ])}`;
-    task = `<span class="lbl">Excel'de siz</span><span>Adım 4 · Boşlara 0 yazıp geçen haftanın kosinüs formülünü (TOPLA.ÇARPIM / KAREKÖK·KAREKÖK) uygulayın; k = 2 komşu değişti mi?</span><span class="ask">Sınıfa (sonucu açmadan): Kosinüs de aynı iki komşuyu bulur mu?</span>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 4a · A ile ${k} için dört işlemi elle yapın: ortalamaları çıkar, sapmaları çarp ve topla, sapma karelerinin karekökünü al, böl.</span><span class="ask">Sınıfa: A ile B'nin hiçbir puanı aynı değil. Neden en benzer B?</span>`;
+  }
+
+  // ---------- Adım 4b ----------
+  if(step===5){
+    const e = state.esik;
+    const sirali = adaylar.slice().sort((a,b)=>korel[b]-korel[a]);
+    const komsu = sirali.filter(a=>korel[a] >= e);
+    body = `<p class="lead">Korelasyonu belli bir eşiğin üstünde olan adaylar <b>komşu</b> olur. Defter 0,45 kullanıyor. Eşiği değiştirip kaç komşu kaldığına bakın.</p>
+    <div class="toolbar"><span class="hint">Eşik:</span><div class="seg" id="esikSeg">${[0.30,0.45,0.65].map(v=>`<button type="button" data-e="${v}" aria-pressed="${v===e}">${f2(v)}</button>`).join("")}</div></div>
+    <div class="panel scroll"><table><thead><tr><th>Aday</th><th class="num">korelasyon</th><th>görsel (−1 … +1)</th><th>komşu mu?</th></tr></thead><tbody>
+      ${sirali.map(a=>{ const s=korel[a], ok=s>=e; return `<tr class="${ok?'':'dim'}"><td><b>${a}</b></td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td>
+        <td><svg width="220" height="18"><line x1="110" x2="110" y1="0" y2="18" stroke="#5b6673"/><line x1="${110+100*e}" x2="${110+100*e}" y1="0" y2="18" stroke="#b4362b" stroke-dasharray="3 2"/><rect x="${s>=0?110:110+100*s}" y="4" width="${Math.abs(100*s)}" height="10" fill="${s<0?'#b4362b':'#1f5f8b'}" rx="2"/></svg></td>
+        <td>${rv(ok?"✓ komşu":"✗")}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    ${kod(`top_users = corr_df[(corr_df["user_id_1"] == random_user) & (corr_df["corr"] >= ${e.toFixed(2)})]`)}
+    ${yorum("Sonuç", [
+      `Eşik ${f2(e)} ile komşular: <b>${komsu.length? ve(komsu) : "hiç kimse"}</b>.`,
+      e>=0.65 ? `Eşik yükselince komşular daha benzer ama daha az. Tek komşu kalırsa bütün tahmin tek bir kişinin zevkine dayanır.` : (e<=0.30 ? `Eşik düşünce komşu sayısı değişmedi, çünkü üçüncü aday D'nin korelasyonu negatif. Gerçek veride eşik düştükçe komşu sayısı artar: kullanıcı 505 için 0,65 → 4, 0,45 → 10, 0,30 → 16 komşu.` : `Defterdeki eşik. Gerçek veride kullanıcı 505'in 10 komşusu var. Kullanıcı 1'in ise hiç komşusu yok: en yüksek korelasyonu 0,4405.`),
+      `Negatif korelasyonlu D komşu değil: A'nın sevdiğini sevmiyor.`,
+    ])}`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 4b · Üç eşik için komşuları yazın: 0,30, 0,45, 0,65.</span><span class="ask">Sınıfa: Eşiği çok yüksek seçersek ne olur, çok düşük seçersek ne olur?</span>`;
   }
 
   // ---------- Adım 5 ----------
-  if(step===5){
-    const kk = state.k;
-    const secili = simsSirali.filter(([,s])=>state.neg? true : s>0).slice(0,kk);
-    const maxS = Math.max(...simsSirali.map(([,s])=>Math.abs(s)));
-    body = `<p class="lead">Benzerlikler hazır. Kaç komşu alacağız, negatifleri alacak mıyız? Literatür: en benzer <b>k = 20–50</b> komşu, <b>pozitif</b> benzerlik, mutlak korelasyon eşiği koyma (eşik 0,5 kapsamı %15'e düşürür — Herlocker 2002). Küçük tabloda k = 2.</p>
-    <div class="toolbar"><label>k: <select id="selKk">${[1,2,3,4].map(n=>`<option ${n===kk?"selected":""}>${n}</option>`).join("")}</select></label>
-      <label class="chk ${state.neg?'on':''}"><input type="checkbox" id="negChk" ${state.neg?'checked':''}>negatif benzerlikli komşuları da al</label></div>
-    <div class="panel scroll"><table><thead><tr><th>Sıra</th><th>Komşu</th><th class="num">Pearson</th><th>benzerlik</th><th class="num">ortak film</th><th>seçildi?</th></tr></thead><tbody>
-      ${simsSirali.map(([n,s],i)=>{const on = secili.some(([m])=>m===n); return `<tr class="${on?'':'dim'}"><td>${i+1}</td><td>${n}</td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td><td><span class="bar ${s<0?'red':''}" style="width:${Math.round(120*Math.abs(s)/maxS)}px"></span></td><td class="num">${ortakIdx(Rm[HEDEF],Rm[n]).length}</td><td>${rv(on?"✓ komşu":"—")}</td></tr>`;}).join("")}
-    </tbody></table></div>
+  if(step===6){
+    const e = state.esik;
+    const komsu = adaylar.filter(a=>korel[a] >= e).sort((a,b)=>korel[b]-korel[a]);
+    const j = state.film;
+    const puanVeren = komsu.filter(k=>R[k][j]!==N);
+    const carp = puanVeren.map(k=>korel[k]*R[k][j]);
+    const top = sum(carp), simTop = sum(puanVeren.map(k=>korel[k]));
+    const dogru = puanVeren.length ? top/simTop : NaN;
+    const ort = puanVeren.length ? top/puanVeren.length : NaN;
+    body = `<p class="lead">Komşuların A'nın izlemediği filme verdiği puanlardan A için bir tahmin üretiyoruz. Çok benzeyen komşunun puanı çok, az benzeyeninki az sayılır: <b>puan × benzerlik</b>, sonra <b>benzerlik toplamına böl</b>. Sunumdaki dört kutunun aynısı.</p>
+    <div class="toolbar"><label>Film: <select id="selFilm">${izlemedi.map(i=>`<option value="${i}" ${i===j?"selected":""}>${FILM[i]}</option>`).join("")}</select></label>
+      <span class="hint">Komşular (eşik ${f2(e)}): ${komsu.length?komsu.join(", "):"yok"}</span>
+      <div class="seg" id="hesapSeg"><button type="button" data-h="dogru" aria-pressed="${state.hesap==='dogru'}">Σ / Σ benzerlik</button><button type="button" data-h="mean" aria-pressed="${state.hesap==='mean'}">yalnız ortalama (mean)</button></div></div>
+    <div class="opgrid">
+      <div class="box"><h3>1 · Komşunun puanı</h3><table>${komsu.map(k=>`<tr><td>${k}</td><td class="c">${R[k][j]===N?'<span class="bos">— izlememiş</span>':R[k][j]}</td></tr>`).join("")}</table></div>
+      <div class="op">×</div>
+      <div class="box"><h3>2 · Benzerlik</h3><table>${komsu.map(k=>`<tr><td>${k}</td><td class="num val">${f4(korel[k])}</td></tr>`).join("")}</table></div>
+      <div class="op">=</div>
+      <div class="box"><h3>3 · Puan × benzerlik</h3><table>${puanVeren.map((k,i)=>`<tr><td>${k}</td><td class="num">${rv(f4(carp[i]))}</td></tr>`).join("")}<tr><td><b>Σ</b></td><td class="num"><b>${rv(f4(top))}</b></td></tr><tr><td class="q">Σ benzerlik</td><td class="num">${rv(f4(simTop))}</td></tr></table></div>
+      <div class="op">÷</div>
+      <div class="box now"><h3>4 · Tahmin</h3>${puanVeren.length?(state.hesap==='dogru'?`<p class="q">${rv(f4(top))} / ${rv(f4(simTop))}</p><p class="big res">${rv(f2(dogru))}</p>`:`<p class="q">${rv(f4(top))} / ${puanVeren.length} komşu</p><p class="big" style="color:var(--drop)">${rv(f2(ort))}</p>`):`<p>Bu filmi puanlayan komşu yok.</p>`}</div>
+    </div>
+    ${kod(state.hesap==='dogru' ? `top_users_ratings["weighted_rating"] = top_users_ratings["corr"] * top_users_ratings["rating"]\nrec = top_users_ratings.groupby("movieId").agg(toplam=("weighted_rating","sum"), benzerlik_toplami=("corr","sum"))\nrec["weighted_rating"] = rec["toplam"] / rec["benzerlik_toplami"]` : `top_users_ratings["weighted_rating"] = top_users_ratings["corr"] * top_users_ratings["rating"]\nrecommendation_df = top_users_ratings.groupby("movieId").agg({"weighted_rating": "mean"})   <span class="c"># önceki yılların hesabı</span>`)}
     ${yorum("Okuması", [
-      `Komşu kümesi: {${secili.map(([n])=>n).join(", ")}}. ${state.neg?"Negatif komşu \"tersini yap\" bilgisi taşır ama uygulamada genellikle atılır (Aggarwal s. 36); bir sonraki adımda basit formülü nasıl bozduğunu görün.":"Negatifler atıldı: D ve E komşu değil."}`,
-      `E ile A'nın benzerliği ${f2(pearson(Rm[HEDEF],Rm.E,H))} ama yalnız 2 ortak film: gerçek veride bunun karşılığı <b>min_periods</b> ("en az n ortak film") ya da Herlocker'ın güven ağırlığı (n/50).`,
-      `Eski kodum: hedefin filmlerinin %60'ını izleyenler + korelasyon eşiği 0,45 (2022-23 sürümünde 0,65). Gerçek veride kullanıcı 1 için en yüksek korelasyon 0,4405 → <b>0 komşu</b>; kod öneri üretemez.`,
+      j===5 && komsu.length>=2 ? `Forrest Gump'a iki komşu da <b>3</b> vermiş. Tahmin 3 olmalı. Σ / Σ benzerlik <b>3,00</b> verir. Yalnız ortalama alınırsa ${f2(ort)} çıkar: benzerlikler 1'den küçük olduğu için puan küçülür. Defterin 0. bölümündeki 2,11 ile 3,0 farkı bu.` : "",
+      j===3 ? `Sabrina'yı komşulardan yalnız ${ve(puanVeren)||"hiç kimse"} puanlamış. ${puanVeren.length===1?`Tek komşu varsa tahmin onun puanına eşit olur (${f2(dogru)}). Defter bu yüzden "en az 3 komşunun puanladığı filmleri" öneriyor.`:""}` : "",
+      `Gerçek veride aynı hesap (The Departed, kullanıcı 505): altı komşu, Σ = 18,69, Σ benzerlik = 3,84 → <b>4,86</b>. Yalnız ortalama alınsaydı 3,12.`,
+      `Daha iyi bir yol (defter 5.2, sunum slayt 20): komşunun puanı yerine kendi ortalamasından sapması. A için Forrest Gump 3,00 yerine <b>4,93</b> olur, çünkü B'nin 3'ü cimri B için "sevdim" demektir.`,
     ])}`;
-    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 5 · Dört komşuyu benzerliğe göre sıralayın; k = 2 ve "yalnız pozitif" kuralıyla komşu kümesini yazın.</span><span class="ask">Sınıfa: E ile korelasyon −1; E tam zıt zevk mi?</span>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 5 · ${FILM[j]} için dört kutuyu doldurun. Sonra aynı sayıları yalnız ortalama alarak hesaplayın ve karşılaştırın.</span><span class="ask">Sınıfa: İki komşu da 3 verdiyse tahmin kaç olmalı?</span>`;
   }
 
   // ---------- Adım 6 ----------
-  if(step===6){
-    const j = state.film;
-    const kk = state.k;
-    const secili = simsSirali.filter(([,s])=>state.neg? true : s>0).slice(0,kk);
-    const t = tahmin(Rm, HEDEF, j, secili);
-    const raA = mean(vals(Rm[HEDEF]));
-    body = `<p class="lead">Eski slaytlardaki dört kutu, bu kez benzerlikler <b>hesaplanmış</b>: komşuların puanı × benzerlik → topla → benzerlik toplamına böl. Beşinci kutu: komşunun puanı yerine <b>kendi ortalamasından sapması</b>, sonucu A'nın ortalamasına ekle (Resnick 1994 / GroupLens).</p>
-    <div class="toolbar"><label>Film: <select id="selFilm">${[3,5].map(i=>`<option value="${i}" ${i===j?"selected":""}>${FILM[i]}</option>`).join("")}</select></label>
-      <label>k: <select id="selKk">${[1,2,3,4].map(n=>`<option ${n===kk?"selected":""}>${n}</option>`).join("")}</select></label>
-      <label class="chk ${state.neg?'on':''}"><input type="checkbox" id="negChk" ${state.neg?'checked':''}>negatifleri de al</label></div>
-    <div class="four">
-      <div class="box"><h3>1 · Komşuların puanı</h3><table>${secili.map(([n])=>`<tr><td>${n}</td><td class="c">${Rm[n][j]===N?'<span class="bos">—</span>':Rm[n][j]}</td></tr>`).join("")}</table></div>
-      <div class="box"><h3>2 · Benzerlik</h3><table>${secili.map(([n,s])=>`<tr><td>${n}</td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td></tr>`).join("")}</table></div>
-      <div class="box"><h3>3 · Puan × benzerlik</h3><table>${t.kul.map(([n,s])=>`<tr><td>${n}</td><td class="num">${rv(f4(s*Rm[n][j]))}</td></tr>`).join("")}<tr><td><b>Σ</b></td><td class="num">${rv(f4(sum(t.kul.map(([n,s])=>s*Rm[n][j]))))}</td></tr><tr><td class="q">Σ|sim|</td><td class="num">${rv(f4(t.W||0))}</td></tr></table></div>
-      <div class="box now"><h3>4 · Basit ağırlıklı ortalama</h3><p class="big">${rv(isNaN(t.basit)?"—":f4(t.basit))}</p><h3 style="margin-top:10px">5 · Resnick düzeltmeli</h3><p class="big res">${rv(isNaN(t.resnick)?"—":f4(t.resnick))}</p></div>
-    </div>
-    <div class="formula">basit = Σ sim·r / Σ|sim|   ·   Resnick = r̄A + Σ sim·(r − r̄komşu) / Σ|sim|   (r̄A = ${f2(raA)}; komşu ortalamaları tüm puanlarından: ${t.kul.map(([n])=>`${n} ${f2(mean(vals(Rm[n])))}`).join(", ")})</div>
-    ${yorum("Okuması", [
-      t.kul.length ? `${FILM[j]} için komşulardan ${ve(t.kul.map(([n])=>n))} puan vermiş${secili.length>t.kul.length?` (${secili.filter(([n])=>Rm[n][j]===N).map(([n])=>n).join(", ")} vermemiş, dışarıda)`:""}. Basit ${f4(t.basit)}, Resnick <b>${f4(t.resnick)}</b>.` : `Seçili komşuların hiçbiri ${FILM[j]}'ı puanlamamış: tahmin yok. k'yı artırın.`,
-      j===5 && !state.neg && kk===2 ? `B Forrest Gump'a 3 vermiş ama B'nin ortalaması 2: <b>3 onun için "sevdim"dir</b>. Basit formül 3'ü 3 olarak taşır (3,00); Resnick +1,0 sapma olarak taşır ve A'nın ölçeğine (4,5) ekler: 4,93. <b>Toy Story'yi seven A'ya Forrest Gump önerilir.</b> Adım 0'daki sorunun cevabı.` : "",
-      state.neg ? `Negatif komşu basit formülde puanı "eksiye" çeker (Forrest Gump k = 4: 0,07; Sabrina: −0,5): anlamsız. Resnick'te "tersini yap" bilgisidir ama değeri düşürür. Kural: pozitif benzerlikli en yakın k komşu.` : `Eski slayt (Cognitive Class): 8,9 / 2,0 = 4,45 ("4,4" yazıyordu) ve 12,1 / 1,6 = 7,5625 ("7,5": aşağı kesilmiş); 0,4 / 0,9 / 0,7 ağırlıkları hesaplanmamış, verilmişti. Bizim benzerlikler Adım 3'ten geliyor.`,
-    ])}`;
-    task = `<span class="lbl">Excel'de siz</span><span>Adım 6 · ${FILM[j]} için komşu puanı × benzerlik, TOPLA, Σ|sim|'e bölün; sonra komşunun sapmasıyla (puan − kendi ortalaması) yeniden ve A'nın ortalamasını ekleyin.</span><span class="ask">Sınıfa (sonucu açmadan): Forrest Gump için 3,0 mı 4,9 mu doğru? Neden?</span>`;
-  }
-
-  // ---------- Adım 7 ----------
   if(step===7){
-    const Rs = JSON.parse(JSON.stringify(R0)); Rs.A[5]=5;
-    const temiz = KUL.filter(k=>k!==HEDEF).map(k=>[k, pearson(R0[HEDEF],R0[k],H)]);
-    const kirli = KUL.filter(k=>k!==HEDEF).map(k=>[k, pearson(Rs[HEDEF],Rs[k],H)]);
-    const secT = temiz.filter(([,s])=>s>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
-    const secK = kirli.filter(([,s])=>s>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
-    const tT = tahmin(R0, HEDEF, 5, secT), tK = tahmin(Rs, HEDEF, 5, secK);
-    body = `<p class="lead">Değerlendirme haftasında "tahmin gerçeğe ne kadar yakın?" diye ölçeceğiz. Bunun için A'nın <b>bilinen</b> bir puanını gizleyip tahmin ederiz. Tuzak: gizlediğimiz puan benzerlik hesabına girmişse ölçüm <b>kopya</b>dır. A'nın Forrest Gump puanının "gizli gerçek" 5 olduğunu varsayalım.</p>
-    <div class="two">
-      <div class="col"><h3 style="font-size:.9rem;color:var(--muted)">Doğru protokol: puan tabloda yok</h3>${puanTablo(R0,{rows:KUL, cols:[0,1,2,4,5]})}</div>
-      <div class="col"><h3 style="font-size:.9rem;color:var(--drop)">Sızıntı: puan benzerlik hesabına girdi</h3>${puanTablo(Rs,{rows:KUL, cols:[0,1,2,4,5]})}</div>
-    </div>
-    <div class="panel scroll"><table><thead><tr><th>Komşu</th><th class="num">Pearson (temiz)</th><th class="num">Pearson (sızıntılı)</th><th class="num">ortak film</th></tr></thead><tbody>
-      ${temiz.map(([n,s],i)=>`<tr><td>${n}</td><td class="num ${s<0?'neg':'val'}">${f4(s)}</td><td class="num ${kirli[i][1]<0?'neg':(Math.abs(kirli[i][1]-s)>1e-9?'hit':'val')}">${rv(f4(kirli[i][1]))}</td><td class="num">${ortakIdx(R0[HEDEF],R0[n]).length} → ${ortakIdx(Rs[HEDEF],Rs[n]).length}</td></tr>`).join("")}
+    const e = state.esik;
+    const komsu = adaylar.filter(a=>korel[a] >= e);
+    const satir = FILM.map((f,i)=>{
+      const pv = komsu.filter(k=>R[k][i]!==N);
+      const t = pv.length ? sum(pv.map(k=>korel[k]*R[k][i]))/sum(pv.map(k=>korel[k])) : NaN;
+      return {i, f, t, n:pv.length, izledi:R[HEDEF][i]!==N};
+    }).filter(r=>r.n>0).sort((a,b)=>b.t-a.t);
+    body = `<p class="lead">Komşuların puanladığı <b>her film</b> için aynı hesabı yapıyoruz. Sonra iki şeyi ayıklıyoruz: A'nın <b>zaten izlediği</b> filmler ve <b>çok az komşuya</b> dayanan tahminler. Kalanlar büyükten küçüğe sıralanınca öneri listesi çıkar.</p>
+    <div class="panel scroll"><table><thead><tr><th>Film</th><th class="num">tahmin (Σ / Σ benzerlik)</th><th class="num">kaç komşu puanlamış</th><th>A izledi mi?</th><th>öneri?</th></tr></thead><tbody>
+      ${satir.map(r=>`<tr class="${r.izledi?'out':''}"><td>${r.f}</td><td class="num">${f2(r.t)}</td><td class="num">${r.n}</td><td>${r.izledi?'evet: çıkar':'hayır'}</td><td>${r.izledi?'—':rv(r.n>=2?'<span class="chip">öner</span>':'zayıf: tek komşu')}</td></tr>`).join("")}
     </tbody></table></div>
-    <div class="two">
-      <div class="box"><h3>Temiz · komşu {${secT.map(([n])=>n).join(", ")}} · A ort. ${f2(mean(vals(R0.A)))}</h3><p class="big">Resnick ${rv(f4(tT.resnick))}</p><p class="q">gerçek 5 → hata ${rv(f2(Math.abs(5-tT.resnick)))}</p></div>
-      <div class="box now"><h3>Sızıntılı · komşu {${secK.map(([n])=>n).join(", ")}} · A ort. ${f2(mean(vals(Rs.A)))}</h3><p class="big res">Resnick ${rv(f4(tK.resnick))}</p><p class="q">gerçek 5 → hata ${rv(f2(Math.abs(5-tK.resnick)))}</p></div>
-    </div>
-    ${yorum("Okuması", [
-      `Gizli puan tabloya girince A'nın ortalaması ${f2(mean(vals(R0.A)))} → ${f2(mean(vals(Rs.A)))} olur; ${ve(temiz.filter(([n,s],i)=>Math.abs(kirli[i][1])<1e-9).map(([n])=>n))} ile benzerlik tam 0'a düşer, komşu yalnız ${secK.map(([n])=>n).join(", ")} kalır; tahmin ${f4(tT.resnick)} → <b>${f4(tK.resnick)}</b>.`,
-      `Sızıntı her zaman "iyi görünmez" (burada hata ${f2(Math.abs(5-tT.resnick))} → ${f2(Math.abs(5-tK.resnick))}), ama her zaman <b>başka bir sayı</b> verir: ölçüm güvenilmez olur. Gerçek veride kullanıcı 1 / Forrest Gump (gerçek 4,0): puan tabloda dururken 4,760, gizlenince 5,099.`,
-      `Değerlendirme haftasının ilk kuralı: <b>önce gizle (eğitim / sınama), sonra ölç.</b>`,
+    ${kod(`izledigi = rating.loc[rating["userId"] == random_user, "movieId"]\nrec = rec[~rec["movieId"].isin(izledigi) &amp; (rec["komsu_sayisi"] >= 3)]   <span class="c"># defterde en az 3 komşu</span>\nrec.sort_values("weighted_rating", ascending=False).head(10)`)}
+    ${yorum("Sonuç", [
+      `Komşular A'nın izlediği filmleri de puanlamış (Toy Story, Heat, GoldenEye...). Onları önermek anlamsız, çıkarıyoruz. Defterde kullanıcı 505 için 24 film böyle.`,
+      `A'ya önerilecek film: <b>Forrest Gump</b>. Sabrina'nın tahmini tek komşuya dayanıyor ve düşük.`,
+      `Defterin sonundaki fonksiyon bütün bu adımları tek çağrıda yapar: <code>user_based_recommender(505, user_movie_df)</code> → 9 film, 48 aday, 10 komşu, ilk sırada Logan ve The Thing, üçüncü The Departed (6 komşu).`,
     ])}`;
-    task = `<span class="lbl">Excel'de siz</span><span>Adım 7 · A'nın Forrest Gump hücresine 5 yazın; Adım 3'teki Pearson formüllerini yeniden hesaplatın. Hangi komşular değişti?</span><span class="ask">Sınıfa: Tahmin edeceğimiz hücre tabloda dolu dursun mu?</span>`;
+    task = `<span class="lbl">Kâğıtta siz</span><span>Adım 6 · Tabloyu doldurun, izlenenleri çizin, A'ya önerilecek filmi yazın.</span><span class="ask">Sınıfa: Tek komşunun 5 verdiği film listenin başına geçmeli mi?</span>`;
   }
 
   // ---------- Özet ----------
   if(step===8){
-    const tFG = tahmin(R0, HEDEF, 5, simsSirali.filter(([,s])=>s>0).slice(0,2));
-    body = `<p class="lead">Bugünkü bütün hesap tek iskelet: <b>puan tablosu → ortalamayı çıkar → Pearson → k komşu → ağırlıklı sapma ortalaması</b>. Dört sayı A–Forrest Gump üstünde:</p>
-    <div class="measures">
-      <div class="m"><h3>Pearson(A,B) <em>ortak filmler</em></h3><div class="f">Σ dA·dB / (‖dA‖·‖dB‖)</div><div class="v">${f4(pearson(R0.A,R0.B,0))}</div><p>Cimri ile cömert aynı zevkte; kosinüs bunu göremezdi (B üçüncü).</p></div>
-      <div class="m"><h3>Basit ağırlıklı ortalama</h3><div class="f">Σ sim·r / Σ|sim|</div><div class="v">${f2(tFG.basit)}</div><p>Komşunun ölçeğini taşır: B'nin 3'ü "sevdim"di.</p></div>
-      <div class="m"><h3>Resnick düzeltmeli</h3><div class="f">r̄A + Σ sim·(r − r̄v) / Σ|sim|</div><div class="v">${f2(tFG.resnick)}</div><p>A'nın ölçeğinde: önerilir. Adım 0'ın cevabı.</p></div>
-      <div class="m"><h3>Film-film Pearson <em>gerçek veri</em></h3><div class="f">Toy Story ↔ Forrest Gump</div><div class="v">0,3035</div><p>154 ortak izleyici. Aynı matrisin <b>sütunları</b>: ürün tabanlı yöntem (diğer sayfa).</p></div>
-    </div>
+    body = `<p class="lead">Bu sayfadaki her adımın defterdeki karşılığı:</p>
+    <div class="panel scroll"><table><thead><tr><th>Adım</th><th>Elle (bu sayfa)</th><th>Defterde</th><th>Gerçek veride sonuç</th></tr></thead><tbody>
+      <tr><td>1</td><td>5 × 6 puan tablosu</td><td class="txt"><code>pivot_table(index="userId", columns="title")</code></td><td class="txt">606 × 437, %15,4 dolu</td></tr>
+      <tr><td>2</td><td>A'nın 4 filmi</td><td class="txt"><code>movies_watched</code></td><td class="txt">kullanıcı 505: 9 film</td></tr>
+      <tr><td>3</td><td>sınır 2,4 → B, C, D aday</td><td class="txt"><code>user_movie_count &gt; perc</code></td><td class="txt">sınır 5,4 → 48 aday</td></tr>
+      <tr><td>4a</td><td>A–B Pearson 0,9045</td><td class="txt"><code>final_df.T.corr()</code></td><td class="txt">505–166: 0,901 (6 ortak film)</td></tr>
+      <tr><td>4b</td><td>eşik 0,45 → B, C</td><td class="txt"><code>corr &gt;= 0.45</code></td><td class="txt">10 komşu</td></tr>
+      <tr><td>5</td><td>Forrest Gump: 3,00</td><td class="txt"><code>Σ weighted_rating / Σ corr</code></td><td class="txt">The Departed: 18,69 / 3,84 = 4,86</td></tr>
+      <tr><td>6</td><td>öneri: Forrest Gump</td><td class="txt"><code>user_based_recommender(...)</code></td><td class="txt">Logan, The Thing, The Departed…</td></tr>
+    </tbody></table></div>
     <div class="cols2">
-      <div class="note keep"><b>İşe yarar</b><ul><li><b>İçeriğin göremediği bağ:</b> Toy Story → Forrest Gump; tür gerekmez, yalnız puan.</li><li><b>Kişiye özel:</b> sistem ilk kez "müşteriyi tanıyor" (W6'da sepetini tanıyordu).</li><li><b>Açıklanabilir:</b> "sana benzeyen B ve C bunu sevdi".</li></ul></div>
-      <div class="note drop"><b>Yetersiz kalır</b><ul><li><b>Seyreklik:</b> gerçek tablo %1,7 dolu; ortak film medyanı 6; az ortak film → güvenilmez korelasyon (min_periods, güven ağırlığı).</li><li><b>Soğuk başlangıç:</b> yeni kullanıcı komşusuz; yeni film (18 puansız) kimseye önerilemez — geçen hafta önerilebiliyordu.</li><li><b>Ölçek:</b> benzerlik matrisi kullanıcı sayısının karesi; 610 → 1 s, 1 milyon → 8 TB. Ürün tabanlı yöntemin gerekçesi (Amazon 2003).</li></ul></div>
-    </div>
-    <div class="formula">Defterdeki dört satır: pv = puanlar.pivot_table(index="userId", columns="movieId", values="rating")  →  C = pv.T.corr(min_periods=5)  →  komsu = C.loc[1].drop(1).nlargest(20)  →  r̄1 + Σ sim·(r − r̄u) / Σ sim</div>
-    <div class="note warn">Eski kodum için üç düzeltme: anahtar movieId (title değil); mutlak eşik (0,45 / "0,65") yerine k komşu + min_periods; Σ sim'e böl (corr × puan ortalaması değil; defterde bunu düzelttik). Değerlendirme haftasına köprü: bir puanı gizle, sonra ölç.</div>`;
-    task = `<span class="lbl">Şimdi defter</span><span>CENG468_H11_Kullanici_IF.ipynb · 0. bölüm bu ekranların koddaki karşılığı; 1–6. adımlar aynı işi MovieLens'te eski kodumuzla yapıyor. Ürün tabanlı sayfa ve defter: CENG468_H11_Urun_Tabanli_IF.ipynb.</span><span class="ask">Sınıfa: Projenizde puan yok, yalnız "aldı / almadı" var. Bu akışın neresi değişir?</span>`;
+      <div class="note keep"><b>Yöntemin gücü</b><ul><li>İçeriğin göremediği bağı bulur: Toy Story'yi seven A'ya Forrest Gump.</li><li>Kişiye özeldir: önce kişiyi tanır, sonra öneri yapar.</li><li>Açıklanabilir: "sana benzeyen B ve C bunu sevdi".</li></ul></div>
+      <div class="note drop"><b>Sınırları</b><ul><li>Az ortak filme dayanan korelasyon yanıltır (E: −1).</li><li>Yeni kullanıcının komşusu, yeni filmin puanı yoktur.</li><li>Kullanıcı sayısı büyüdükçe hesap karesiyle büyür; ürün tabanlı yöntemin gerekçesi.</li></ul></div>
+    </div>`;
+    task = `<span class="lbl">Şimdi defter</span><span>Kodlar/CENG468_H11_Kullanici_IF.ipynb · 0. bölüm bu sayfanın kodla hâli, 1–6. adımlar aynı işi MovieLens'te yapıyor.</span><span class="ask">Sınıfa: Aynı tablonun satırları yerine sütunlarını karşılaştırsaydık ne bulurduk?</span>`;
   }
 
   $("#main").innerHTML = head + body;
@@ -470,25 +499,26 @@ function render(){
   save();
 }
 
-function go(i){ if(i<0||i>=STEPS.length) return; step=i; revealed=false; state.sub=0; render(); window.scrollTo({top:0}); }
+function go(i){ if(i<0||i>=STEPS.length) return; step=i; revealed=false; render(); window.scrollTo({top:0}); }
 $("#prev").addEventListener("click",()=>go(step-1));
 $("#next").addEventListener("click",()=>go(step+1));
 $("#reveal").addEventListener("click",()=>{ revealed=!revealed; render(); });
 $("#dots").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) go(+b.dataset.i); });
-$("#seg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ H=+b.dataset.h; render(); } });
 $("#main").addEventListener("change",e=>{
   const t=e.target;
-  if(t.id==="selK"){ state.komsu=t.value; render(); return; }
-  if(t.id==="selKk"){ state.k=+t.value; render(); return; }
-  if(t.id==="selFilm"){ state.film=+t.value; render(); return; }
-  if(t.id==="negChk"){ state.neg=t.checked?1:0; render(); return; }
+  if(t.id==="selAday"){ state.aday=t.value; render(); }
+  if(t.id==="selFilm"){ state.film=+t.value; render(); }
 });
-$("#main").addEventListener("click",e=>{ const b=e.target.closest("[data-sub]"); if(b){ state.sub=+b.dataset.sub; render(); } });
+$("#main").addEventListener("click",e=>{
+  const b=e.target.closest("[data-sub]"); if(b){ state.sub=+b.dataset.sub; render(); return; }
+  const s=e.target.closest("[data-e]"); if(s){ state.esik=+s.dataset.e; render(); return; }
+  const h=e.target.closest("[data-h]"); if(h){ state.hesap=h.dataset.h; render(); return; }
+});
 document.addEventListener("keydown",e=>{
-  if(e.target.matches("input,textarea,button,select")) { if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; }
+  if(e.target.matches("input,textarea,select")) return;
   if(e.key==="ArrowRight"||e.key==="PageDown"){ e.preventDefault(); go(step+1); }
   else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); go(step-1); }
-  else if(e.key===" "||e.key==="Enter"){ if(STEPS[step].reveal){ e.preventDefault(); revealed=!revealed; render(); } }
+  else if(e.key===" "){ if(STEPS[step].reveal){ e.preventDefault(); revealed=!revealed; render(); } }
 });
 render();
 </script>
