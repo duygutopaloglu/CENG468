@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kullanıcı Tabanlı İşbirlikçi Filtreleme · Adım Adım</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 </head>
 <body style="margin:0">
 <style>
@@ -17,13 +16,13 @@
   --keep:#1d7a4f; --keep-soft:#e1f3e9; --drop:#b4362b; --drop-soft:#fbe6e3;
   --warn:#9a6a00; --warn-soft:#fff2cc; --orange:#c55a11; --orange-soft:#fbe5d6;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 24px}
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 h1,h2,h3{text-wrap:balance;margin:0}
-.wrap{max-width:1180px;margin:0 auto}
+.wrap{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
 header h1{font-size:1.15rem;font-weight:600}
 header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
@@ -38,8 +37,8 @@ header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)
 .seg button{appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:0 12px;height:36px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)}
 
-main{padding-block:18px 10px;display:grid;gap:16px}
-.steptitle{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+main{flex:1 0 auto;padding-block:12px 14px;display:grid;gap:12px;align-content:start}
+.steptitle{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
 .steptitle .no{font-family:var(--font-mono);font-size:.9rem;color:var(--accent);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .steptitle h2{font-size:1.8rem;font-weight:600;line-height:1.2}
 .steptitle h2 em{font-style:normal;color:var(--muted);font-weight:400;font-size:1.1rem;margin-left:8px}
@@ -71,6 +70,10 @@ tr.dim td{color:var(--muted);opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 @media (max-width:860px){.two,.three{grid-template-columns:1fr}}
+/* Ürün Adım 5: tablo solda, yorum sağda. Ürün Adım 6: ısı haritası solda (özgün boyutunda), tablodan okuma sağda. */
+.yan{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:start}
+.yanhm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1000px){.yan,.yanhm{grid-template-columns:1fr}}
 .col{display:grid;gap:12px;align-content:start;min-width:0}
 .stats{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:1rem}
 .stats b{font-family:var(--font-mono)}
@@ -110,8 +113,10 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8
 .cols2 ul{margin:0;padding-left:20px}
 .cols2 li{margin:4px 0}
 
-footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
-.task{display:grid;gap:4px;max-width:75ch}
+/* Gezinme çubuğu ekranın altına sabit: Önceki / Sonraki düğmeleri her çözünürlükte görünür. Akışın içinde kaldığı için içeriğin sonunu örtmez. */
+footer{position:sticky;bottom:0;z-index:5;background:#fff;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--line);padding-block:8px 10px;box-shadow:0 -6px 10px -8px rgba(23,32,42,.25)}
+.task{display:grid;gap:2px;max-width:75ch;flex:1 1 420px;font-size:.95rem;line-height:1.35}
 .task .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
 .task .ask{color:var(--accent)}
 .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -121,6 +126,12 @@ footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .ctl:disabled{opacity:.4;cursor:default}
 .hint{font-size:.8rem;color:var(--muted)}
 .hidden-result .rv{visibility:hidden}
+/* Gizli hâlde hücre zemini (yeşil / kırmızı) sonucun işaretini ele vermesin */
+.hidden-result td.gz{background:none}
+/* Film adı taşıyan başlıklar: lang="tr" ile büyük harfe çevirme "JUMANJİ", "SABRİNA" üretmesin */
+.fn{text-transform:none;letter-spacing:0}
+th.fn{font-size:.9rem}
+.steptitle .defter{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;align-self:center}
 
 td.hedef{background:var(--orange-soft);font-weight:600}
 td.bos{color:#b8c0c8}
@@ -222,8 +233,7 @@ const korel = Object.fromEntries(adaylar.map(k=>[k, pearson(R[HEDEF],R[k]).sim])
 
 let step = 0, revealed = false;
 let state = { aday:"B", sub:3, esik:0.45, film:5, hesap:"dogru" };
-try { const s = JSON.parse(localStorage.getItem("w11_kul_v3")||"{}"); if(s.step>=0) step=s.step; if(s.state) state=Object.assign(state,s.state); } catch(e){}
-const save = () => { try { localStorage.setItem("w11_kul_v3", JSON.stringify({step,state})); } catch(e){} };
+// Sayfa her açılışta Fikir ekranından ve varsayılan seçimlerle (eşik 0,45) başlar; tarayıcıda hiçbir şey saklanmaz.
 
 const STEPS = [
   { no:"Fikir",   tr:"Bana benzeyenler ne beğendi?", en:"user-based collaborative filtering", reveal:false },
@@ -267,7 +277,7 @@ function semaFikir(){
   sag.forEach(([t,y])=>{ s+=filmKutu(600,y,t,yesil,"#fff"); s+=`<line x1="530" y1="125" x2="597" y2="${y+15}" stroke="${yesil}" stroke-width="1.6" marker-end="url(#ok2)"/>`; });
   s += filmKutu(600,210,"Forrest Gump · 3",kir,"#fbe6e3");
   s += `<line x1="530" y1="140" x2="597" y2="225" stroke="${kir}" stroke-width="1.6" marker-end="url(#ok3)"/>
-        <path d="M600 238 C 480 262, 330 262, 268 182" fill="none" stroke="${kir}" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ok3)"/>
+        <path d="M600 238 C 500 268, 380 258, 298 160" fill="none" stroke="${kir}" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ok3)"/>
         <text x="430" y="290" text-anchor="middle" font-size="13" fill="${kir}">öneri: A Forrest Gump'ı izlemedi, ona benzeyen B izlemiş</text>`;
   return `<div class="fig">${s}</svg></div>`;
 }
@@ -279,7 +289,7 @@ function cizgi(u, v, adU, adV){
   const y = p => T + (5-p)*(H-T-B)/5;
   const mU = mean(idx.map(i=>R[u][i])), mV = mean(idx.map(i=>R[v][i]));
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${adU} ve ${adV} puanları">`;
-  for(let p=0;p<=5;p++) s += `<line x1="${L}" x2="${W-Rr}" y1="${y(p)}" y2="${y(p)}" stroke="#eef1f4"/><text x="${L-40}" y="${y(p)+4}" font-size="12" text-anchor="end" fill="#5b6673">${p}</text>`;
+  for(let p=0;p<=5;p++) s += `<line x1="${L}" x2="${W-Rr}" y1="${y(p)}" y2="${y(p)}" stroke="#eef1f4"/><text x="${L-40}" y="${y(p)+4}" font-size="13" text-anchor="end" fill="#5b6673">${p}</text>`;
   const seri = (k, renk, ort) => {
     s += `<line x1="${L}" x2="${W-Rr}" y1="${y(ort)}" y2="${y(ort)}" stroke="${renk}" stroke-dasharray="4 4" stroke-width="1.2"/>`;
     s += `<polyline fill="none" stroke="${renk}" stroke-width="2.5" points="${idx.map((i,j)=>`${x(j)},${y(R[k][i])}`).join(" ")}"/>`;
@@ -293,7 +303,7 @@ function cizgi(u, v, adU, adV){
 
 function render(){
   const S = STEPS[step];
-  $("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" data-i="${i}" ${i===step?'aria-current="step"':''} title="${s.tr}">${i===STEPS.length-1?"Σ":(i===0?"F":i<=4?i:(i===5?"4b":i-1))}</button>`).join("");
+  $("#dots").innerHTML = STEPS.map((s,i)=>`<button type="button" data-i="${i}" ${i===step?'aria-current="step"':''} title="${s.tr}">${i===STEPS.length-1?"Σ":(i===0?"F":s.no.replace("Adım ",""))}</button>`).join("");
   $("#prev").disabled = step===0; $("#next").disabled = step===STEPS.length-1;
   $("#reveal").hidden = !S.reveal;
   $("#reveal").textContent = revealed ? "Sonucu gizle" : "Sonucu göster";
@@ -316,7 +326,7 @@ function render(){
 
   // ---------- Adım 1 ----------
   if(step===1){
-    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map(f=>`<th class="c">${f}</th>`).join("")}</tr></thead><tbody>`;
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map(f=>`<th class="c fn">${f}</th>`).join("")}</tr></thead><tbody>`;
     KUL.forEach(k=>{ t += `<tr${k===HEDEF?' class="hi"':''}><td><b>${k}</b></td>${R[k].map(x=> x===N ? (k===HEDEF?`<td class="soru">?</td>`:`<td class="c bos">—</td>`) : `<td class="c">${x}</td>`).join("")}</tr>`; });
     t += `</tbody></table></div>`;
     const bos = KUL.reduce((s,k)=>s+R[k].filter(x=>x===N).length,0);
@@ -332,7 +342,7 @@ function render(){
 
   // ---------- Adım 2 ----------
   if(step===2){
-    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map((f,i)=>`<th class="c ${izledi.includes(i)?'colh':''}">${f}</th>`).join("")}</tr></thead><tbody>`;
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map((f,i)=>`<th class="c fn ${izledi.includes(i)?'colh':''}">${f}</th>`).join("")}</tr></thead><tbody>`;
     KUL.forEach(k=>{ t += `<tr${k===HEDEF?' class="sel"':''}><td><b>${k}</b></td>${R[k].map((x,i)=>{
       if(k===HEDEF) return x===N ? `<td class="soru">?</td>` : `<td class="c izl">${x}</td>`;
       return x===N ? `<td class="c bos">—</td>` : `<td class="c ${izledi.includes(i)?'':'off'}">${x}</td>`; }).join("")}</tr>`; });
@@ -350,7 +360,7 @@ function render(){
   // ---------- Adım 3 ----------
   if(step===3){
     const maxO = izledi.length;
-    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${izledi.map(i=>`<th class="c colh">${FILM[i]}</th>`).join("")}<th class="num">ortak film</th><th>sayı</th><th>aday mı? (&gt; ${f2(SINIR).replace(",00","")})</th></tr></thead><tbody>`;
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${izledi.map(i=>`<th class="c fn colh">${FILM[i]}</th>`).join("")}<th class="num">ortak film</th><th>sayı</th><th>aday mı? (&gt; ${f2(SINIR).replace(",00","")})</th></tr></thead><tbody>`;
     KUL.forEach(k=>{
       const o = ortakSay(k), ok = k!==HEDEF && o > SINIR;
       t += `<tr class="${k===HEDEF?'dim':(ok?'':'out')}"><td><b>${k}</b>${k===HEDEF?' <span class="q">(kendisi)</span>':''}</td>${izledi.map(i=>R[k][i]===N?`<td class="c bos">—</td>`:`<td class="c izl">✓</td>`).join("")}
@@ -381,8 +391,8 @@ function render(){
       ${cizgi(HEDEF, k, "A", k)}
       <div class="panel scroll compact"><table><thead><tr><th>Film</th><th class="c">A</th><th class="c">${k}</th>${sub>=0?'<th class="c">A − ort.</th><th class="c">'+k+' − ort.</th>':''}${sub>=1?'<th class="c">çarpım</th>':''}</tr></thead><tbody>
         ${p.idx.map((i,j)=>`<tr><td>${FILM[i]}</td><td class="c">${R[HEDEF][i]}</td><td class="c">${R[k][i]}</td>
-          ${sub>=0?`<td class="c ${p.du[j]>0?'hit':(p.du[j]<0?'neg':'')}">${rv((p.du[j]>0?"+":"")+f2(p.du[j]))}</td><td class="c ${p.dv[j]>0?'hit':(p.dv[j]<0?'neg':'')}">${rv((p.dv[j]>0?"+":"")+f2(p.dv[j]))}</td>`:''}
-          ${sub>=1?`<td class="c ${carp[j]>=0?'val':'neg'}">${rv((carp[j]>0?"+":"")+f4(carp[j]))}</td>`:''}</tr>`).join("")}
+          ${sub>=0?`<td class="c gz ${p.du[j]>0?'hit':(p.du[j]<0?'neg':'')}">${rv((p.du[j]>0?"+":"")+f2(p.du[j]))}</td><td class="c gz ${p.dv[j]>0?'hit':(p.dv[j]<0?'neg':'')}">${rv((p.dv[j]>0?"+":"")+f2(p.dv[j]))}</td>`:''}
+          ${sub>=1?`<td class="c gz ${carp[j]>=0?'val':'neg'}">${rv((carp[j]>0?"+":"")+f4(carp[j]))}</td>`:''}</tr>`).join("")}
         <tr><td><b>ortalama / toplam</b></td><td class="c">${f2(p.mu)}</td><td class="c">${f2(p.mv)}</td>${sub>=0?'<td></td><td></td>':''}${sub>=1?`<td class="c"><b>${rv(f4(p.pay))}</b></td>`:''}</tr>
         ${sub>=2?`<tr><td>sapma kareleri toplamı</td><td></td><td></td><td class="c">${rv(f4(p.su))}</td><td class="c">${rv(f4(p.sv))}</td><td></td></tr>`:''}
       </tbody></table></div>
@@ -391,7 +401,7 @@ function render(){
     ${kod(`final_df.T.corr()    <span class="c"># .T: kullanıcılar sütun olsun, corr() sütunlar arasında hesaplar</span>`)}
     ${yorum("Okuması", [
       k==="B" ? `A ile B'nin hiçbir puanı aynı değil (A cömert, B cimri), ama çizgiler birlikte iniyor ve çıkıyor: ikisi de Toy Story ve Heat'i ortalamasının üstünde, Jumanji ve GoldenEye'ı altında puanlamış. Bütün çarpımlar pozitif. Korelasyon <b>0,9045</b>.` : "",
-      k==="C" ? `C'nin puanları A'nınkilere yakın (5, 4, 4), ama desen kısmen farklı: GoldenEye'a A ortalamasının altında, C ortalamasının üstünde puan vermiş. Bir çarpım negatif. Korelasyon <b>0,5000</b>.` : "",
+      k==="C" ? `C'nin puanları A'nınkilere yakın (5, 4, 4), ama desen kısmen farklı: Heat'e A ortalamasının üstünde, C ortalamasının altında puan vermiş. Bir çarpım negatif. Korelasyon <b>0,5000</b>.` : "",
       k==="D" ? `D'nin çizgisi A'nınkinin tersine hareket ediyor: A'nın yüksek verdiği Heat'e D düşük, A'nın düşük verdiği GoldenEye'a D yüksek vermiş. Korelasyon <b>−0,5000</b>: zevkleri ters yönde.` : "",
       `Üç adayın korelasyonu: ${adaylar.map(a=>`${a} ${f4(korel[a])}`).join(" · ")}. Göz kararı çoğu kişi C der; Pearson'a göre en benzer B.`,
     ])}`;
@@ -442,12 +452,14 @@ function render(){
       <div class="op">÷</div>
       <div class="box now"><h3>4 · Tahmin</h3>${puanVeren.length?(state.hesap==='dogru'?`<p class="q">${rv(f4(top))} / ${rv(f4(simTop))}</p><p class="big res">${rv(f2(dogru))}</p>`:`<p class="q">${rv(f4(top))} / ${puanVeren.length} komşu</p><p class="big" style="color:var(--drop)">${rv(f2(ort))}</p>`):`<p>Bu filmi puanlayan komşu yok.</p>`}</div>
     </div>
-    ${kod(state.hesap==='dogru' ? `top_users_ratings["weighted_rating"] = top_users_ratings["corr"] * top_users_ratings["rating"]\nrec = top_users_ratings.groupby("movieId").agg(toplam=("weighted_rating","sum"), benzerlik_toplami=("corr","sum"))\nrec["weighted_rating"] = rec["toplam"] / rec["benzerlik_toplami"]` : `top_users_ratings["weighted_rating"] = top_users_ratings["corr"] * top_users_ratings["rating"]\nrecommendation_df = top_users_ratings.groupby("movieId").agg({"weighted_rating": "mean"})   <span class="c"># önceki yılların hesabı</span>`)}
+    ${kod(state.hesap==='dogru' ? `top_users_ratings["weighted_rating"] = top_users_ratings["corr"] * top_users_ratings["rating"]\nrec = top_users_ratings.groupby("movieId").agg(toplam=("weighted_rating","sum"), benzerlik_toplami=("corr","sum"))\nrec["weighted_rating"] = rec["toplam"] / rec["benzerlik_toplami"]` : `top_users_ratings["weighted_rating"] = top_users_ratings["corr"] * top_users_ratings["rating"]\nrecommendation_df = top_users_ratings.groupby("movieId").agg({"weighted_rating": "mean"})   <span class="c"># yalnız ortalama: benzerlik toplamına bölmüyor</span>`, "Defterde (kısaltılmış)")}
     ${yorum("Okuması", [
       j===5 && komsu.length>=2 ? `Forrest Gump'a iki komşu da <b>3</b> vermiş. Tahmin 3 olmalı. Σ / Σ benzerlik <b>3,00</b> verir. Yalnız ortalama alınırsa ${f2(ort)} çıkar: benzerlikler 1'den küçük olduğu için puan küçülür. Defterin 0. bölümündeki 2,11 ile 3,0 farkı bu.` : "",
-      j===3 ? `Sabrina'yı komşulardan yalnız ${ve(puanVeren)||"hiç kimse"} puanlamış. ${puanVeren.length===1?`Tek komşu varsa tahmin onun puanına eşit olur (${f2(dogru)}). Defter bu yüzden "en az 3 komşunun puanladığı filmleri" öneriyor.`:""}` : "",
+      j===5 && puanVeren.length===1 ? `Forrest Gump'ı komşulardan yalnız ${puanVeren[0]} puanlamış. Tek komşu varsa tahmin onun puanına eşit olur (${f2(dogru)}); tek kişinin zevkine dayanan bu tahmin zayıftır. Defter bu yüzden "en az 3 komşunun puanladığı filmleri" öneriyor.` : "",
+      j===5 && !puanVeren.length ? `Forrest Gump'ı hiçbir komşu puanlamamış. Tahmin üretilemez.` : "",
+      j===3 ? (puanVeren.length ? `Sabrina'yı komşulardan yalnız ${ve(puanVeren)} puanlamış. ${puanVeren.length===1?`Tek komşu varsa tahmin onun puanına eşit olur (${f2(dogru)}). Defter bu yüzden "en az 3 komşunun puanladığı filmleri" öneriyor.`:""}` : `Sabrina'yı hiçbir komşu puanlamamış. Tahmin üretilemez: eşik yükselip komşu azaldıkça tahmin edilebilen film sayısı da azalır.`) : "",
       `Gerçek veride aynı hesap (The Departed, kullanıcı 505): altı komşu, Σ = 18,69, Σ benzerlik = 3,84 → <b>4,86</b>. Yalnız ortalama alınsaydı 3,12.`,
-      `Daha iyi bir yol (defter 5.2, sunum slayt 20): komşunun puanı yerine kendi ortalamasından sapması. A için Forrest Gump 3,00 yerine <b>4,93</b> olur, çünkü B'nin 3'ü cimri B için "sevdim" demektir.`,
+      `Daha iyi bir yol (defter 5.2, sunum slayt 20): komşunun puanı yerine kendi ortalamasından sapması. Komşular B ve C iken A için Forrest Gump 3,00 yerine <b>4,93</b> olur, çünkü B'nin 3'ü cimri B için "sevdim" demektir.`,
     ])}`;
     task = `<span class="lbl">Kâğıtta siz</span><span>Adım 5 · ${FILM[j]} için dört kutuyu doldurun. Sonra aynı sayıları yalnız ortalama alarak hesaplayın ve karşılaştırın.</span><span class="ask">Sınıfa: İki komşu da 3 verdiyse tahmin kaç olmalı?</span>`;
   }
@@ -461,14 +473,16 @@ function render(){
       const t = pv.length ? sum(pv.map(k=>korel[k]*R[k][i]))/sum(pv.map(k=>korel[k])) : NaN;
       return {i, f, t, n:pv.length, izledi:R[HEDEF][i]!==N};
     }).filter(r=>r.n>0).sort((a,b)=>b.t-a.t);
+    const oner = satir.filter(r=>!r.izledi && r.n>=2), zayif = satir.filter(r=>!r.izledi && r.n<2);
     body = `<p class="lead">Komşuların puanladığı <b>her film</b> için aynı hesabı yapıyoruz. Sonra iki şeyi ayıklıyoruz: A'nın <b>zaten izlediği</b> filmler ve <b>çok az komşuya</b> dayanan tahminler. Kalanlar büyükten küçüğe sıralanınca öneri listesi çıkar.</p>
     <div class="panel scroll"><table><thead><tr><th>Film</th><th class="num">tahmin (Σ / Σ benzerlik)</th><th class="num">kaç komşu puanlamış</th><th>A izledi mi?</th><th>öneri?</th></tr></thead><tbody>
       ${satir.map(r=>`<tr class="${r.izledi?'out':''}"><td>${r.f}</td><td class="num">${f2(r.t)}</td><td class="num">${r.n}</td><td>${r.izledi?'evet: çıkar':'hayır'}</td><td>${r.izledi?'—':rv(r.n>=2?'<span class="chip">öner</span>':'zayıf: tek komşu')}</td></tr>`).join("")}
     </tbody></table></div>
-    ${kod(`izledigi = rating.loc[rating["userId"] == random_user, "movieId"]\nrec = rec[~rec["movieId"].isin(izledigi) &amp; (rec["komsu_sayisi"] >= 3)]   <span class="c"># defterde en az 3 komşu</span>\nrec.sort_values("weighted_rating", ascending=False).head(10)`)}
+    ${kod(`izledigi = rating.loc[rating["userId"] == user_id, "movieId"]\nrec = rec[~rec["movieId"].isin(izledigi) &amp; (rec["komsu_sayisi"] >= min_komsu)]   <span class="c"># defterde min_komsu=3</span>\nrec = rec.sort_values("weighted_rating", ascending=False).head(n)                 <span class="c"># defterde n=10</span>`, "Defterde (kısaltılmış)")}
     ${yorum("Sonuç", [
       `Komşular A'nın izlediği filmleri de puanlamış (Toy Story, Heat, GoldenEye...). Onları önermek anlamsız, çıkarıyoruz. Defterde kullanıcı 505 için 24 film böyle.`,
-      `A'ya önerilecek film: <b>Forrest Gump</b>. Sabrina'nın tahmini tek komşuya dayanıyor ve düşük.`,
+      oner.length ? `A'ya önerilecek film: <b>${ve(oner.map(r=>r.f))}</b>.${zayif.length?` ${ve(zayif.map(r=>r.f))} için tahmin tek komşuya dayanıyor${zayif.every(r=>r.t<3)?" ve düşük":""}: zayıf, önerilmez.`:""}`
+        : (zayif.length ? `Eşik ${f2(e)} ile yalnız ${komsu.length} komşu kalıyor (${ve(komsu)}). <b>${ve(zayif.map(r=>r.f))}</b> için tahmin tek komşunun puanına dayanıyor: <b>zayıf</b> bir öneridir, güvenle önerilemez.` : `Bu eşikle A'ya önerilecek film çıkmıyor.`),
       `Defterin sonundaki fonksiyon bütün bu adımları tek çağrıda yapar: <code>user_based_recommender(505, user_movie_df)</code> → 9 film, 48 aday, 10 komşu, ilk sırada Logan ve The Thing, üçüncü The Departed (6 komşu).`,
     ])}`;
     task = `<span class="lbl">Kâğıtta siz</span><span>Adım 6 · Tabloyu doldurun, izlenenleri çizin, A'ya önerilecek filmi yazın.</span><span class="ask">Sınıfa: Tek komşunun 5 verdiği film listenin başına geçmeli mi?</span>`;
@@ -496,7 +510,6 @@ function render(){
   $("#main").innerHTML = head + body;
   $("#main").classList.toggle("hidden-result", S.reveal && !revealed);
   $("#task").innerHTML = task;
-  save();
 }
 
 function go(i){ if(i<0||i>=STEPS.length) return; step=i; revealed=false; render(); window.scrollTo({top:0}); }

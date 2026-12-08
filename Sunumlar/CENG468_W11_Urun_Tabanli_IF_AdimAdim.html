@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ürün Tabanlı İşbirlikçi Filtreleme · Adım Adım</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 </head>
 <body style="margin:0">
 <style>
@@ -17,13 +16,13 @@
   --keep:#1d7a4f; --keep-soft:#e1f3e9; --drop:#b4362b; --drop-soft:#fbe6e3;
   --warn:#9a6a00; --warn-soft:#fff2cc; --orange:#c55a11; --orange-soft:#fbe5d6;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 24px}
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 h1,h2,h3{text-wrap:balance;margin:0}
-.wrap{max-width:1180px;margin:0 auto}
+.wrap{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
 header h1{font-size:1.15rem;font-weight:600}
 header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
@@ -38,8 +37,8 @@ header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)
 .seg button{appearance:none;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:0 12px;height:36px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)}
 
-main{padding-block:18px 10px;display:grid;gap:16px}
-.steptitle{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+main{flex:1 0 auto;padding-block:12px 14px;display:grid;gap:12px;align-content:start}
+.steptitle{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
 .steptitle .no{font-family:var(--font-mono);font-size:.9rem;color:var(--accent);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .steptitle h2{font-size:1.8rem;font-weight:600;line-height:1.2}
 .steptitle h2 em{font-style:normal;color:var(--muted);font-weight:400;font-size:1.1rem;margin-left:8px}
@@ -71,6 +70,10 @@ tr.dim td{color:var(--muted);opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 @media (max-width:860px){.two,.three{grid-template-columns:1fr}}
+/* Ürün Adım 5: tablo solda, yorum sağda. Ürün Adım 6: ısı haritası solda (özgün boyutunda), tablodan okuma sağda. */
+.yan{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:start}
+.yanhm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1000px){.yan,.yanhm{grid-template-columns:1fr}}
 .col{display:grid;gap:12px;align-content:start;min-width:0}
 .stats{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:1rem}
 .stats b{font-family:var(--font-mono)}
@@ -110,8 +113,10 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8
 .cols2 ul{margin:0;padding-left:20px}
 .cols2 li{margin:4px 0}
 
-footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
-.task{display:grid;gap:4px;max-width:75ch}
+/* Gezinme çubuğu ekranın altına sabit: Önceki / Sonraki düğmeleri her çözünürlükte görünür. Akışın içinde kaldığı için içeriğin sonunu örtmez. */
+footer{position:sticky;bottom:0;z-index:5;background:#fff;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--line);padding-block:8px 10px;box-shadow:0 -6px 10px -8px rgba(23,32,42,.25)}
+.task{display:grid;gap:2px;max-width:75ch;flex:1 1 420px;font-size:.95rem;line-height:1.35}
 .task .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
 .task .ask{color:var(--accent)}
 .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -121,6 +126,12 @@ footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .ctl:disabled{opacity:.4;cursor:default}
 .hint{font-size:.8rem;color:var(--muted)}
 .hidden-result .rv{visibility:hidden}
+/* Gizli hâlde hücre zemini (yeşil / kırmızı) sonucun işaretini ele vermesin */
+.hidden-result td.gz{background:none}
+/* Film adı taşıyan başlıklar: lang="tr" ile büyük harfe çevirme "JUMANJİ", "SABRİNA" üretmesin */
+.fn{text-transform:none;letter-spacing:0}
+th.fn{font-size:.9rem}
+.steptitle .defter{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;align-self:center}
 
 td.hedef{background:var(--orange-soft);font-weight:600}
 td.bos{color:#b8c0c8}
@@ -212,17 +223,16 @@ function pearson(a,b){
 
 let step = 0, revealed = false;
 let state = { film:0, karsi:2, sub:3, minOrtak:3 };
-try { const s = JSON.parse(localStorage.getItem("w11_urun_v2")||"{}"); if(s.step>=0) step=s.step; if(s.state) state=Object.assign(state,s.state); } catch(e){}
-const save = () => { try { localStorage.setItem("w11_urun_v2", JSON.stringify({step,state})); } catch(e){} };
+// Sayfa her açılışta Fikir ekranından ve varsayılan seçimlerle başlar; tarayıcıda hiçbir şey saklanmaz.
 
 const STEPS = [
   { no:"Fikir",  tr:"Bunu beğenenler başka neyi beğendi?", en:"item-based collaborative filtering", reveal:false },
-  { no:"Adım 1", tr:"Puan tablosu: her sütun bir film", en:"user_movie_df", reveal:true },
-  { no:"Adım 2", tr:"Filmi seç: sütunu al", en:"movie_name = user_movie_df[...]", reveal:true },
-  { no:"Adım 3", tr:"İki sütun ne kadar benzer?", en:"Pearson correlation", reveal:true },
-  { no:"Adım 4", tr:"Bütün sütunlarla: corrwith", en:"corrwith", reveal:true },
-  { no:"Adım 5", tr:"Tuzak: kaç kişiye dayanıyor?", en:"ortak puanlayan · min_ortak", reveal:true },
-  { no:"Adım 6", tr:"Film × film tablosu bir kez", en:"user_movie_df.corr()", reveal:true },
+  { no:"Adım 1", tr:"Puan tablosu: her sütun bir film", en:"user_movie_df", reveal:true, def:"2. bölüm" },
+  { no:"Adım 2", tr:"Filmi seç: sütunu al", en:"movie_name = user_movie_df[...]", reveal:true, def:"3. bölüm" },
+  { no:"Adım 3", tr:"İki sütun ne kadar benzer?", en:"Pearson correlation", reveal:true, def:"0. bölüm" },
+  { no:"Adım 4", tr:"Bütün sütunlarla: corrwith", en:"corrwith", reveal:true, def:"3. bölüm" },
+  { no:"Adım 5", tr:"Tuzak: kaç kişiye dayanıyor?", en:"ortak puanlayan · min_ortak", reveal:true, def:"3. bölüm" },
+  { no:"Adım 6", tr:"Film × film tablosu bir kez", en:"user_movie_df.corr()", reveal:true, def:"5. bölüm" },
   { no:"Özet",   tr:"Defterde neyin karşılığı ne?", en:"", reveal:false },
 ];
 
@@ -266,7 +276,7 @@ function cizgi(a, b){
   const y = p => T + (5-p)*(H-T-B)/5;
   const ma = mean(idx.map(i=>sutun(a)[i])), mb = mean(idx.map(i=>sutun(b)[i]));
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${FILM[a]} ve ${FILM[b]} puanları">`;
-  for(let p=0;p<=5;p++) s += `<line x1="${L}" x2="${W-Rr}" y1="${y(p)}" y2="${y(p)}" stroke="#eef1f4"/><text x="${L-40}" y="${y(p)+4}" font-size="12" text-anchor="end" fill="#5b6673">${p}</text>`;
+  for(let p=0;p<=5;p++) s += `<line x1="${L}" x2="${W-Rr}" y1="${y(p)}" y2="${y(p)}" stroke="#eef1f4"/><text x="${L-40}" y="${y(p)+4}" font-size="13" text-anchor="end" fill="#5b6673">${p}</text>`;
   const seri = (j, renk, ort) => {
     s += `<line x1="${L}" x2="${W-Rr}" y1="${y(ort)}" y2="${y(ort)}" stroke="${renk}" stroke-dasharray="4 4" stroke-width="1.2"/>`;
     if(idx.length>1) s += `<polyline fill="none" stroke="${renk}" stroke-width="2.5" points="${idx.map((i,k)=>`${x(k)},${y(sutun(j)[i])}`).join(" ")}"/>`;
@@ -288,7 +298,7 @@ function isiHaritasi(){
       const p = pearson(i,j), v = i===j ? 1 : p.sim, n2 = ortak(i,j).length;
       s += `<rect x="${L+j*c+1}" y="${T+i*44+1}" width="${c-2}" height="42" rx="3" fill="${renk(v)}"/>`;
       s += `<text x="${L+j*c+c/2}" y="${T+i*44+21}" font-size="13.5" font-weight="600" text-anchor="middle" fill="${Math.abs(v)>0.55?'#fff':'#17202a'}">${isNaN(v)?'—':f2(v)}</text>`;
-      if(i!==j) s += `<text x="${L+j*c+c/2}" y="${T+i*44+36}" font-size="10.5" text-anchor="middle" fill="${Math.abs(v)>0.55?'#e8eef4':'#5b6673'}">${n2} kişi</text>`;
+      if(i!==j) s += `<text x="${L+j*c+c/2}" y="${T+i*44+36}" font-size="12.5" text-anchor="middle" fill="${Math.abs(v)>0.55?'#ffffff':'#3d4854'}">${n2} kişi</text>`;
     });
   });
   return `<div class="fig">${s}</svg></div>`;
@@ -300,7 +310,7 @@ function render(){
   $("#prev").disabled = step===0; $("#next").disabled = step===STEPS.length-1;
   $("#reveal").hidden = !S.reveal;
   $("#reveal").textContent = revealed ? "Sonucu gizle" : "Sonucu göster";
-  const head = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}${S.en?`<em>${S.en}</em>`:""}</h2></div>`;
+  const head = `<div class="steptitle"><span class="no">${S.no}</span><h2>${S.tr}${S.en?`<em>${S.en}</em>`:""}</h2>${S.def?`<span class="defter" data-yeni>Defter: ${S.def}</span>`:""}</div>`;
   let body = "", task = "";
   const F = state.film;
 
@@ -314,13 +324,13 @@ function render(){
       <div class="s"><b>Adım 5</b>Az kişiye dayanan korelasyonları ele</div>
       <div class="s now"><b>Adım 6</b>Film × film tablosunu bir kez hesapla, öneriyi oradan oku</div>
     </div>
-    <div class="note">Kullanıcı tabanlı sayfayla <b>aynı tablo</b>. Orada satırları (kullanıcıları) karşılaştırdık, burada sütunları (filmleri) karşılaştırıyoruz. Her adım H11 ürün tabanlı defterin aynı adımıdır.</div>`;
+    <div class="note">Kullanıcı tabanlı sayfayla <b>aynı tablo</b>. Orada satırları (kullanıcıları) karşılaştırdık, burada sütunları (filmleri) karşılaştırıyoruz. Her adımın defterdeki yeri Özet tablosunda gösterilmiştir.</div>`;
     task = `<span class="lbl">Kâğıtta siz</span><span>Şemayı okuyun: Toy Story ile Heat'in konuları çok farklı. Neden "benzer" sayılıyorlar?</span><span class="ask">Sınıfa: Bir markette "bunu alanlar şunu da aldı" rafı neye bakarak dizilir?</span>`;
   }
 
   // ---------- Adım 1 ----------
   if(step===1){
-    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map(f=>`<th class="c">${f}</th>`).join("")}</tr></thead><tbody>`;
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map(f=>`<th class="c fn">${f}</th>`).join("")}</tr></thead><tbody>`;
     KUL.forEach(k=>{ t += `<tr><td><b>${k}</b></td>${R[k].map(x=> x===N ? `<td class="c bos">—</td>` : `<td class="c">${x}</td>`).join("")}</tr>`; });
     t += `<tr><td class="q">kaç kişi puanlamış</td>${FILM.map((_,j)=>`<td class="c q">${rv(sutun(j).filter(x=>x!==N).length)}</td>`).join("")}</tr>`;
     t += `</tbody></table></div>`;
@@ -336,7 +346,7 @@ function render(){
 
   // ---------- Adım 2 ----------
   if(step===2){
-    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map((f,j)=>`<th class="c ${j===F?'colh2':''}">${f}</th>`).join("")}</tr></thead><tbody>`;
+    let t = `<div class="panel scroll"><table><thead><tr><th>Kullanıcı</th>${FILM.map((f,j)=>`<th class="c fn ${j===F?'colh2':''}">${f}</th>`).join("")}</tr></thead><tbody>`;
     KUL.forEach(k=>{ t += `<tr><td><b>${k}</b></td>${R[k].map((x,j)=> j===F ? (x===N?`<td class="c izl2">NaN</td>`:`<td class="c izl2">${x}</td>`) : (x===N?`<td class="c bos">—</td>`:`<td class="c">${x}</td>`)).join("")}</tr>`; });
     t += `</tbody></table></div>`;
     body = `<p class="lead">Öneri yapmak istediğimiz filmi seçiyoruz ve onun <b>sütununu</b> alıyoruz: her kullanıcının o filme verdiği puan, puanlamayanlar için boş (NaN).</p>
@@ -356,22 +366,23 @@ function render(){
     const p = pearson(F, b);
     const sub = state.sub;
     const carp = p.du ? p.du.map((x,i)=>x*p.dv[i]) : [];
+    const tsHeat = (F===0 && b===2) || (F===2 && b===0);
     body = `<p class="lead">Seçilen filmin sütununu başka bir filmin sütunuyla yan yana koyuyoruz. Yalnız <b>ikisini de puanlamış kişiler</b> kullanılır. Bir filme yüksek veren ötekine de yüksek, düşük veren düşük vermişse çizgiler birlikte iner çıkar ve korelasyon +1'e yaklaşır.</p>
     <div class="toolbar"><label>${FILM[F]} ile hangi film? ${filmSec("selKarsi", b, F)}</label>
       <div class="substeps">${["1 · ortalamayı çıkar","2 · çarp ve topla","3 · kareler ve kök","4 · böl"].map((t,i)=>`<button type="button" data-sub="${i}" class="${sub>=i?'on':''}">${t}</button>`).join("")}</div></div>
-    ${p.idx.length<2 ? `<div class="note warn">${FILM[F]} ile ${FILM[b]}'i birlikte puanlayan yalnız ${p.idx.length} kişi var: korelasyon hesaplanamaz.</div>` : `
+    ${p.idx.length<2 ? `<div class="note warn">${FILM[F]} ile ${FILM[b]}: ikisini birlikte puanlayan yalnız ${p.idx.length} kişi var; korelasyon hesaplanamaz.</div>` : `
     <div class="two">
       ${cizgi(F, b)}
-      <div class="panel scroll compact"><table><thead><tr><th>Kullanıcı</th><th class="c colh2">${FILM[F]}</th><th class="c colh">${FILM[b]}</th>${sub>=0?'<th class="c">1. − ort.</th><th class="c">2. − ort.</th>':''}${sub>=1?'<th class="c">çarpım</th>':''}</tr></thead><tbody>
+      <div class="panel scroll compact"><table><thead><tr><th>Kullanıcı</th><th class="c fn colh2">${FILM[F]}</th><th class="c fn colh">${FILM[b]}</th>${sub>=0?'<th class="c">1. − ort.</th><th class="c">2. − ort.</th>':''}${sub>=1?'<th class="c">çarpım</th>':''}</tr></thead><tbody>
         ${p.idx.map((i,j)=>`<tr><td><b>${KUL[i]}</b></td><td class="c">${sutun(F)[i]}</td><td class="c">${sutun(b)[i]}</td>
-          ${sub>=0?`<td class="c ${p.du[j]>0?'hit':(p.du[j]<0?'neg':'')}">${rv((p.du[j]>0?"+":"")+f2(p.du[j]))}</td><td class="c ${p.dv[j]>0?'hit':(p.dv[j]<0?'neg':'')}">${rv((p.dv[j]>0?"+":"")+f2(p.dv[j]))}</td>`:''}
-          ${sub>=1?`<td class="c ${carp[j]>=0?'val':'neg'}">${rv((carp[j]>0?"+":"")+f4(carp[j]))}</td>`:''}</tr>`).join("")}
+          ${sub>=0?`<td class="c gz ${p.du[j]>0?'hit':(p.du[j]<0?'neg':'')}">${rv((p.du[j]>0?"+":"")+f2(p.du[j]))}</td><td class="c gz ${p.dv[j]>0?'hit':(p.dv[j]<0?'neg':'')}">${rv((p.dv[j]>0?"+":"")+f2(p.dv[j]))}</td>`:''}
+          ${sub>=1?`<td class="c gz ${carp[j]>=0?'val':'neg'}">${rv((carp[j]>0?"+":"")+f4(carp[j]))}</td>`:''}</tr>`).join("")}
         <tr><td><b>ort. / toplam</b></td><td class="c">${f2(p.mu)}</td><td class="c">${f2(p.mv)}</td>${sub>=0?'<td></td><td></td>':''}${sub>=1?`<td class="c"><b>${rv(f4(p.pay))}</b></td>`:''}</tr>
         ${sub>=2?`<tr><td>kareler toplamı</td><td></td><td></td><td class="c">${rv(f4(p.su))}</td><td class="c">${rv(f4(p.sv))}</td><td></td></tr>`:''}
       </tbody></table></div>
     </div>
     ${sub>=3?`<p class="big">sim = ${rv(f4(p.pay))} / (√${rv(f4(p.su))} × √${rv(f4(p.sv))}) = ${rv(f4(p.pay))} / ${rv(f4(p.payda))} = <span class="res">${rv(isNaN(p.sim)?"tanımsız":f3(p.sim))}</span></p>`:''}`}
-    ${kod(`iki = kucuk[["${FILM[F]}", "${FILM[b]}"]].dropna()     <span class="c"># ikisini de puanlayanlar</span>\npay = (sapma1 * sapma2).sum();  payda = √Σsapma1² · √Σsapma2²`, "Defterde (0. bölüm, elle hesap)")}
+    ${kod(`iki = kucuk[["Toy Story", "Heat"]].dropna()            <span class="c"># iki filmi de puanlayanlar</span>\npay = iki["carpim"].sum()\npayda = np.sqrt((iki["sapma_TS"] ** 2).sum()) * np.sqrt((iki["sapma_Heat"] ** 2).sum())`, tsHeat ? "Defterde" : `Defterde (<span class="fn">Toy Story–Heat</span> için)`)}
     ${yorum("Okuması", [
       F===0 && b===2 ? `Toy Story'ye 5 veren A ve C Heat'e de yüksek (5 ve 4), 3 veren B ve D düşük (2 ve 2) vermiş. Dört çarpımın hepsi pozitif. Pay 5,000, payda 5,196, korelasyon <b>0,962</b>. Bir çizgi filmle bir soygun filmi, aynı biçimde beğenilmiş.` : "",
       F===0 && b===5 ? `Toy Story'yi seven (C) de sevmeyen (E) de Forrest Gump'a 3 vermiş. Toy Story'ye verilen puan Forrest Gump hakkında bir şey söylemiyor: korelasyon <b>0</b>.` : "",
@@ -384,12 +395,12 @@ function render(){
   // ---------- Adım 4 ----------
   if(step===4){
     const satir = FILM.map((f,j)=>({j, f, s: j===F?1:pearson(F,j).sim, n: j===F?sutun(F).filter(x=>x!==N).length:ortak(F,j).length}))
-      .sort((a,b)=>(isNaN(b.s)?-9:b.s)-(isNaN(a.s)?-9:a.s));
+      .sort((a,b)=>(b.j===F)-(a.j===F) || (isNaN(b.s)?-9:b.s)-(isNaN(a.s)?-9:a.s));   // seçilen film her zaman ilk satırda
     body = `<p class="lead">Aynı hesabı seçilen film ile <b>bütün</b> filmler için yapıyoruz ve büyükten küçüğe sıralıyoruz. Kodda bu tek satır: <code>corrwith</code>.</p>
     <div class="toolbar"><label>Film: ${filmSec("selFilm", F)}</label></div>
     <div class="panel scroll"><table><thead><tr><th>Sıra</th><th>Film</th><th class="num">korelasyon</th><th>görsel (−1 … +1)</th></tr></thead><tbody>
-      ${satir.map((r,i)=>`<tr class="${r.j===F?'dim':''}"><td>${i}</td><td>${r.f}${r.j===F?' <span class="q">(kendisi)</span>':''}</td><td class="num ${r.s<0?'neg':'val'}">${rv(isNaN(r.s)?"—":f3(r.s))}</td>
-        <td>${isNaN(r.s)?'':`<svg width="220" height="18"><line x1="110" x2="110" y1="0" y2="18" stroke="#5b6673"/><rect class="rv" x="${r.s>=0?110:110+100*r.s}" y="4" width="${Math.abs(100*r.s)}" height="10" fill="${r.s<0?'#b4362b':'#1f5f8b'}" rx="2"/></svg>`}</td></tr>`).join("")}
+      ${satir.map((r,i)=>`<tr class="${r.j===F?'dim':''}"><td>${i}</td><td>${r.f}${r.j===F?' <span class="q">(kendisi)</span>':''}</td><td class="num gz ${r.s<0?'neg':'val'}">${rv(isNaN(r.s)?"—":f3(r.s))}</td>
+        <td><svg width="220" height="18"><line x1="110" x2="110" y1="0" y2="18" stroke="#5b6673"/>${isNaN(r.s)?'':`<rect class="rv" x="${r.s>=0?110:110+100*r.s}" y="4" width="${Math.abs(100*r.s)}" height="10" fill="${r.s<0?'#b4362b':'#1f5f8b'}" rx="2"/>`}</svg></td></tr>`).join("")}
     </tbody></table></div>
     ${kod(`user_movie_df.corrwith(movie_name).sort_values(ascending=False).head(10)`)}
     ${yorum("Sonuç", [
@@ -408,31 +419,31 @@ function render(){
     ciftler.sort((a,b)=>b.s-a.s);
     body = `<p class="lead">Bütün film çiftlerine bakınca bazı korelasyonlar tam <b>1,00</b> çıkıyor. Gerçekten tıpatıp aynı beğenilen filmler mi? Her korelasyonun yanına <b>kaç kişinin ikisini birlikte puanladığını</b> yazalım.</p>
     <div class="toolbar"><span class="hint">En az kaç ortak puanlayan?</span><div class="seg" id="minSeg">${[2,3,4].map(v=>`<button type="button" data-m="${v}" aria-pressed="${v===m}">${v}</button>`).join("")}</div></div>
-    <div class="panel scroll"><table><thead><tr><th>Film çifti</th><th class="num">korelasyon</th><th class="num">ortak puanlayan</th><th>güvenilir mi?</th></tr></thead><tbody>
+    <div class="yan"><div class="panel scroll compact"><table><thead><tr><th>Film çifti</th><th class="num">korelasyon</th><th class="num">ortak puanlayan</th><th>güvenilir mi?</th></tr></thead><tbody>
       ${ciftler.map(c=>{ const ok = c.n>=m; return `<tr class="${ok?'':'out'}"><td>${FILM[c.i]} – ${FILM[c.j]}</td><td class="num ${c.s<0?'neg':'val'}">${f3(c.s)}</td><td class="num">${c.n}</td><td>${rv(ok?"✓ tutulur":"✗ elenir")}</td></tr>`; }).join("")}
     </tbody></table></div>
-    ${kod(`ortak = user_movie_df[movie_name.notna()].notna().sum()   <span class="c"># filmi puanlayanlar arasında, her filmi kaç kişi puanlamış</span>\noneri = oneri[(oneri["ortak_puanlayan"] >= 20) &amp; (oneri.index != film_adi)]`)}
     ${yorum("Sonuç", [
       `1,00 çıkan çiftlerin hepsi (Jumanji–Heat ve Jumanji–GoldenEye) yalnız <b>2 kişiye</b> dayanıyor. İki noktadan her zaman bir doğru geçer: korelasyon zorunlu olarak ±1. Bu bir benzerlik değil, <b>veri azlığı</b>.`,
       `Kod hata vermez, bu yüzden tehlikelidir. Defterde Interstellar'a en benzer filmler Butch Cassidy, Sabrina ve First Knight çıkıyor, hepsi 1,0 ve hepsi 2 kişiye dayanıyor. En az 20 ortak puanlayan şartı konunca liste değişiyor: The Wolf of Wall Street 0,751 (31 kişi).`,
       `Eşik bir veri kararıdır: küçük olursa tuzak geri gelir, büyük olursa yalnız çok popüler filmler kalır (defterde Sherlock Holmes için en az 50 ortak puanlayanla yalnız 7 film).`,
-    ])}`;
+    ])}</div>
+    ${kod(`<span class="c"># Interstellar'ı puanlayanlar arasında, her filmi kaç kişi puanlamış</span>\nortak = user_movie_df[movie_name.notna()].notna().sum()\noneri = oneri[(oneri["ortak_puanlayan"] >= 20) &amp; (oneri.index != "Interstellar (2014)")]`)}`;
     task = `<span class="lbl">Kâğıtta siz</span><span>Adım 5 · Jumanji–Heat korelasyonunu elle hesaplayın. Sonuç neden tam 1?</span><span class="ask">Sınıfa: Kod hata vermiyor ama sonuç yanlış. Bunu nasıl fark ederiz?</span>`;
   }
 
   // ---------- Adım 6 ----------
   if(step===6){
-    const satir = FILM.map((f,j)=>({j,f,s:pearson(F,j).sim,n:ortak(F,j).length})).filter(r=>r.j!==F && !isNaN(r.s) && r.n>=3).sort((a,b)=>b.s-a.s);
+    const satir = FILM.map((f,j)=>({j,f,s:pearson(F,j).sim,n:ortak(F,j).length})).filter(r=>r.j!==F && r.n>=state.minOrtak && r.s>0).sort((a,b)=>b.s-a.s);   // yalnız pozitif korelasyon ve Adım 5'te seçilen min_ortak
     body = `<p class="lead">Gerçek bir platformda kullanıcı sayısı çok büyüktür ve her gün değişir; filmler daha azdır ve bir filmin nasıl beğenildiği yavaş değişir. Bu yüzden <b>bütün film çiftlerinin</b> benzerliği bir kez hesaplanıp saklanır. Öneri anında yalnız bu tablodan bir satır okunur.</p>
-    <div class="toolbar"><label>Film: ${filmSec("selFilm", F)}</label><span class="hint">Hücrenin altındaki sayı: o çifti birlikte puanlayan kişi sayısı</span></div>
-    ${isiHaritasi()}
-    <div class="two">
-      <div class="panel"><h3>Tablodan okuma: ${FILM[F]} satırı (en az 3 ortak puanlayan)</h3><table><tbody>${satir.map((r,i)=>`<tr><td>${i+1}</td><td>${r.f}</td><td class="num val">${rv(f3(r.s))}</td><td class="num q">${r.n} kişi</td></tr>`).join("") || '<tr><td>Bu şartla aday yok.</td></tr>'}</tbody></table></div>
-      ${kod(`film_film = user_movie_df.corr(min_periods=20)   <span class="c"># 437 × 437, 0,1 saniye</span>\nfilm_film["Star Wars: Episode IV - A New Hope (1977)"]\n    .drop("Star Wars: Episode IV - A New Hope (1977)")\n    .sort_values(ascending=False).head(5)`)}
+    <div class="toolbar"><label>Film: ${filmSec("selFilm", F)}</label><span class="hint">Hücrenin altındaki sayı: o çifti birlikte puanlayan kişi sayısı. 2 kişilik hücreler süzülmeden gösterilmiştir, defterdeki min_periods=20 bunları eler.</span></div>
+    <div class="yanhm">
+      ${isiHaritasi()}
+      <div class="panel"><h3>Tablodan okuma: <span class="fn">${FILM[F]}</span> satırı · korelasyon sırası</h3><p class="hint" style="margin:0 0 6px">Yalnız pozitif korelasyon ve en az ${state.minOrtak} ortak puanlayan (Adım 5'te seçilen min_ortak)</p><table><tbody>${satir.map((r,i)=>`<tr><td>${i+1}</td><td>${r.f}</td><td class="num val">${rv(f3(r.s))}</td><td class="num q">${r.n} kişi</td></tr>`).join("") || '<tr><td>Bu şartla aday yok.</td></tr>'}</tbody></table></div>
     </div>
+    ${kod(`film_film = user_movie_df.corr(min_periods=20)   <span class="c"># 437 × 437, 0,1 saniye</span>\nfilm_film["Star Wars: Episode IV - A New Hope (1977)"]\n    .drop("Star Wars: Episode IV - A New Hope (1977)")\n    .sort_values(ascending=False).head(5)`)}
     ${yorum("Sonuç", [
       `Tablo simetriktir (Toy Story–Heat = Heat–Toy Story) ve köşegen 1'dir. Boş hücrelerde korelasyon hesaplanamıyor: birlikte puanlayan 2'den az kişi var ya da puanlardan biri hiç değişmiyor (Heat–Sabrina'da iki kişi de Sabrina'ya 2 vermiş).`,
-      satir.length ? `${FILM[F]} için öneri sırası: ${rv(satir.map(r=>`${r.f} ${f3(r.s)}`).join(" · "))}.` : "",
+      satir.length ? `${FILM[F]} için korelasyon sırası: ${rv(satir.map(r=>`${r.f} ${f3(r.s)}`).join(" · "))}.` : `${FILM[F]} için bu şartla (pozitif korelasyon, en az ${state.minOrtak} ortak puanlayan) önerilecek film yok.`,
       `Defterde 437 × 437 tablo 0,1 saniyede kuruluyor. Kullanıcı × kullanıcı tablosu ise kullanıcı sayısının karesiyle büyür: 1 milyon kullanıcıda kabaca 36 gün ve 8 TB (sunum slayt 28). Amazon 2003'te ürün tabanlı yöntemi bu gerekçeyle yayımladı.`,
     ])}`;
     task = `<span class="lbl">Kâğıtta siz</span><span>Adım 6 · Tablodan ${FILM[F]} satırını okuyup öneri listesini yazın. Sonra başka bir film seçin.</span><span class="ask">Sınıfa: Bu tabloyu her gün mü, her öneride mi, yoksa ayda bir mi yeniden hesaplamak gerekir?</span>`;
@@ -441,25 +452,24 @@ function render(){
   // ---------- Özet ----------
   if(step===7){
     body = `<p class="lead">Bu sayfadaki her adımın defterdeki karşılığı:</p>
-    <div class="panel scroll"><table><thead><tr><th>Adım</th><th>Elle (bu sayfa)</th><th>Defterde</th><th>Gerçek veride sonuç</th></tr></thead><tbody>
-      <tr><td>1</td><td>5 × 6 puan tablosu</td><td class="txt"><code>pivot_table(...)</code>, 50 puan süzgeci</td><td class="txt">606 × 437</td></tr>
-      <tr><td>2</td><td>Toy Story sütunu</td><td class="txt"><code>user_movie_df[movie_name]</code></td><td class="txt">The Matrix sütunu</td></tr>
-      <tr><td>3</td><td>Toy Story–Heat 0,962</td><td class="txt">elle Pearson (0. bölüm)</td><td class="txt">pay 5,000 / payda 5,196</td></tr>
-      <tr><td>4</td><td>sıralama: Heat birinci</td><td class="txt"><code>corrwith(movie_name)</code></td><td class="txt">Star Wars IV → Empire 0,778, Jedi 0,734</td></tr>
-      <tr><td>5</td><td>Jumanji–Heat 1,00 (2 kişi)</td><td class="txt"><code>ortak_puanlayan &gt;= 20</code></td><td class="txt">Interstellar tuzağı: 2 kişiyle 1,0</td></tr>
-      <tr><td>6</td><td>6 × 6 tablo</td><td class="txt"><code>user_movie_df.corr(min_periods=20)</code></td><td class="txt">437 × 437, 0,1 saniye</td></tr>
+    <div class="panel scroll"><table><thead><tr><th>Adım</th><th>Elle (bu sayfa)</th><th>Defterde</th><th data-yeni>Defterdeki yeri</th><th>Gerçek veride sonuç</th></tr></thead><tbody>
+      <tr><td>1</td><td>5 × 6 puan tablosu</td><td class="txt"><code>pivot_table(...)</code>, 50 puan süzgeci</td><td data-yeni>2. bölüm</td><td class="txt">606 × 437</td></tr>
+      <tr><td>2</td><td>Toy Story sütunu</td><td class="txt"><code>user_movie_df[movie_name]</code></td><td data-yeni>3. bölüm</td><td class="txt">The Matrix sütunu</td></tr>
+      <tr><td>3</td><td>Toy Story–Heat 0,962</td><td class="txt">elle Pearson</td><td data-yeni>0. bölüm</td><td class="txt">—</td></tr>
+      <tr><td>4</td><td>sıralama: Heat birinci</td><td class="txt"><code>corrwith(movie_name)</code></td><td data-yeni>3. bölüm</td><td class="txt">Star Wars IV → Empire 0,778, Jedi 0,734</td></tr>
+      <tr><td>5</td><td>Jumanji–Heat 1,00 (2 kişi)</td><td class="txt"><code>ortak_puanlayan &gt;= 20</code></td><td data-yeni>3. bölüm</td><td class="txt">Interstellar tuzağı: 2 kişiyle 1,0</td></tr>
+      <tr><td>6</td><td>6 × 6 tablo</td><td class="txt"><code>user_movie_df.corr(min_periods=20)</code></td><td data-yeni>5. bölüm</td><td class="txt">437 × 437, 0,1 saniye</td></tr>
     </tbody></table></div>
     <div class="cols2">
       <div class="note keep"><b>Yöntemin gücü</b><ul><li>Seriyi, türü bilmeden bulur: Star Wars'a en yakın filmler serinin diğer filmleri.</li><li>Film × film tablosu önceden hesaplanır; öneri anında yalnız okunur.</li><li>Açıklanabilir: "bunu beğenenler şunu da beğendi".</li></ul></div>
       <div class="note drop"><b>Sınırları</b><ul><li>Az puanlanan ya da yeni film için korelasyon yok.</li><li>Az ortak puanlayana dayanan korelasyon ±1'e kayar.</li><li>Bir filme benzeyenleri bulur; kişiye öneri için kişinin sevdiği filmlerin benzerlerini birleştirmek gerekir.</li></ul></div>
     </div>`;
-    task = `<span class="lbl">Şimdi defter</span><span>Kodlar/CENG468_H11_Urun_Tabanli_IF.ipynb · 0. bölüm bu sayfanın kodla hâli, 1–5. adımlar aynı işi MovieLens'te yapıyor.</span><span class="ask">Sınıfa: Sizin projenizde ürün mü çok, kullanıcı mı? Hangi yöntem daha uygun?</span>`;
+    task = `<span class="lbl">Şimdi defter</span><span>Kodlar/CENG468_H11_Urun_Tabanli_IF.ipynb · 0. bölüm bu sayfanın kodla hâli, 1–6. adımlar aynı işi MovieLens'te yapıyor.</span><span class="ask">Sınıfa: Sizin projenizde ürün mü çok, kullanıcı mı? Hangi yöntem daha uygun?</span>`;
   }
 
   $("#main").innerHTML = head + body;
   $("#main").classList.toggle("hidden-result", S.reveal && !revealed);
   $("#task").innerHTML = task;
-  save();
 }
 
 function go(i){ if(i<0||i>=STEPS.length) return; step=i; revealed=false; render(); window.scrollTo({top:0}); }
