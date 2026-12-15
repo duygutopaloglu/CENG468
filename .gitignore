@@ -22,3 +22,7 @@ ogrenci_data/
 # Betiklerin ürettiği rapor ve csv dosyaları: her çalıştırmada yeniden oluşur
 Ciktilar/
 *.kept-*
+
+# Streamlit kurulumunun proje klasörüne açtığı yapay zekâ yardımcı bağlantıları: repoya girmez
+.agents/
+.claude/

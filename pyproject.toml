@@ -24,4 +24,5 @@ dependencies = [
     # Birliktelik kurallari ve tavsiye sistemleri
     "mlxtend",
     "scikit-surprise",
+    "streamlit>=1.68.0",
 ]
