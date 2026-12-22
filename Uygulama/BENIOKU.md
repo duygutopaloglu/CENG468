@@ -2,6 +2,8 @@
 
 Bu klasör, derste işlenen işbirlikçi filtreleme yöntemlerini tarayıcıda çalışan bir uygulamaya dönüştürür. Uygulama basamak basamak kurulur. Her dosya bir öncekinin üzerine tek bir yenilik ekler ve tek başına çalışır.
 
+Adımların görsel anlatımı ve her adım için deneme görevleri `Sunumlar/CENG468_W14_Streamlit_AdimAdim.html` dosyasındadır. Dosyayı indirdikten sonra çift tıklayarak tarayıcıda açabilirsiniz.
+
 | Dosya | Yenilik |
 |---|---|
 | `adim0_merhaba.py` | Streamlit'in çalışma mantığı. Her etkileşimde dosya baştan sona yeniden çalışır. |
@@ -9,7 +11,7 @@ Bu klasör, derste işlenen işbirlikçi filtreleme yöntemlerini tarayıcıda �
 | `adim2_urun_tabanli.py` | Seçilen filme benzeyen filmler (ürün tabanlı işbirlikçi filtreleme) |
 | `adim2b_korelasyon_esigi.py` | Aynı öneri, korelasyon için bir alt sınırla (`min_kor`). Basamak 2 ile yan yana çalıştırılıp karşılaştırılır |
 | `adim3_yeni_kullanici.py` | Yeni bir kullanıcı 10 filme puan verir, sistem ona öneri yapar (kullanıcı tabanlı işbirlikçi filtreleme) |
-| `app.py` | İki yöntemin iki sekmede birleştirilmiş hâli |
+| `app.py` | İki yöntemin iki sekmede birleştirilmiş hali |
 
 ## Çalıştırma
 
@@ -49,7 +51,7 @@ Tarayıcıda `http://localhost:8501` adresi açılır. Uygulamayı durdurmak iç
 
 ## İnternette yayınlama (Streamlit Community Cloud)
 
-Proje uygulamanızı herkesin tarayıcıdan açabileceği bir adrese koymak için Streamlit Community Cloud kullanılır. Hizmet ücretsizdir ve uygulamayı doğrudan bir GitHub deposundan kurar. Bu klasördeki uygulamanın yayımlanmış hâli: https://ceng468-oneri.streamlit.app/
+Proje uygulamanızı herkesin tarayıcıdan açabileceği bir adrese koymak için Streamlit Community Cloud kullanılır. Hizmet ücretsizdir ve uygulamayı doğrudan bir GitHub deposundan kurar. Bu klasördeki uygulamanın yayımlanmış hali: https://ceng468-oneri.streamlit.app/
 
 Aşağıdaki adımlar kendi proje uygulamanız içindir. Uygulamanın adının `app.py` olması gerekmez.
 

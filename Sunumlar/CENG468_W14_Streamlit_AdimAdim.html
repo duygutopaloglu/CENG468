@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streamlit ile Uygulama ve Yayımlama · Adım Adım</title>
+<style>
+/* W6, W10 ve W11 Adım Adım sayfalarıyla aynı iskelet ve renkler. Tek açık tema (projeksiyon). */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --panel:#ffffff; --soft:#f6f7f9; --fg:#17202a; --muted:#5b6673; --line:#d9dee5;
+  --accent:#1f5f8b; --accent-soft:#e3eef7;
+  --keep:#1d7a4f; --keep-soft:#e1f3e9; --drop:#b4362b; --drop-soft:#fbe6e3;
+  --warn:#9a6a00; --warn-soft:#fff2cc; --orange:#c55a11; --orange-soft:#fbe5d6;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;padding:0 16px}
+h1,h2,h3{text-wrap:balance;margin:0}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:1.15rem;font-weight:600}
+header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;min-width:34px;height:34px;padding:0 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.dots button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.dots button.grp{margin-left:10px}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{flex:1 0 auto;padding-block:14px}
+.step{display:none;gap:12px;align-content:start}
+.step.on{display:grid}
+.steptitle{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.steptitle .no{font-family:var(--font-mono);font-size:.9rem;color:var(--accent);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.steptitle h2{font-size:1.8rem;font-weight:600;line-height:1.2}
+.steptitle h2 em{font-style:normal;color:var(--muted);font-weight:400;font-size:1.05rem;margin-left:8px;font-family:var(--font-mono)}
+.lead{font-size:1.1rem;max-width:80ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0;display:grid;gap:8px;align-content:start}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.panel h3.fn{text-transform:none;letter-spacing:0;font-family:var(--font-mono);font-size:.9rem;color:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.eq{grid-template-columns:1fr 1fr}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.kod{font-family:var(--font-mono);font-size:.84rem;background:#f3f6fa;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:8px 12px;white-space:pre;overflow-x:auto;color:#1f2d3d;margin:0;line-height:1.5}
+.kod .c{color:#7b8794}
+.kod b{color:var(--orange);font-weight:600}
+.kod .ln{display:block;border-radius:4px;padding:0 4px;margin:0 -4px}
+.kod .ln.flash{background:var(--warn-soft)}
+.term{border-left-color:#17202a;background:#fafbfc}
+code{font-family:var(--font-mono);font-size:.92em;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.note{border-left:4px solid var(--accent);padding:8px 14px;background:var(--accent-soft);border-radius:0 8px 8px 0;max-width:95ch}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.keep{border-color:var(--keep);background:var(--keep-soft)}
+.note.drop{border-color:var(--drop);background:var(--drop-soft)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-family:var(--font-mono)}
+td.neg{color:var(--drop);font-weight:600}
+.dene{border:2px solid var(--orange);border-radius:10px;padding:12px 16px;background:var(--orange-soft);display:grid;gap:8px}
+.dene h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--orange);font-weight:700}
+.dene ol,.panel ol,.panel ul{margin:0;padding-left:1.3em;display:grid;gap:4px}
+details{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+summary{cursor:pointer;font-weight:600;color:var(--accent)}
+details p{margin-top:6px}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:stretch}
+.flow .s{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);font-size:.95rem;position:relative}
+.flow .s b{display:block;color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.flow .s.pub{background:var(--keep-soft);border-color:var(--keep)}
+.flow .s.pub b{color:var(--keep)}
+@media (max-width:900px){.flow{grid-template-columns:1fr 1fr}}
+.mock{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 18px;display:grid;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.mock .bar{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px;margin:-4px 0 4px}
+.mock .t{font-size:1.5rem;font-weight:700}
+.mock .cap{color:var(--muted);font-size:.9rem}
+.mock input[type=range]{width:100%}
+.metric{display:flex;gap:28px;flex-wrap:wrap}
+.metric div{display:grid}
+.metric span{font-size:.85rem;color:var(--muted)}
+.metric b{font-size:1.6rem;font-weight:600;font-family:var(--font-mono)}
+.sim{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);border-radius:8px;height:40px;padding:0 16px;font:inherit;font-weight:600;cursor:pointer;color:var(--fg)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.log{font-family:var(--font-mono);font-size:.9rem;display:grid;gap:2px;min-height:5.5em;align-content:start}
+.log .slow{color:var(--drop);font-weight:600}
+.log .fast{color:var(--keep);font-weight:600}
+.chk li{list-style:"☐  "}
+footer{border-top:1px solid var(--line);padding-block:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+footer .hint{color:var(--muted);font-size:.85rem;margin-right:auto}
+kbd{font-family:var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--soft);font-size:.9em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Streamlit ile uygulama ve yayımlama · adım adım<small>CENG468 · Hafta 14 · defterdeki fonksiyondan herkesin açabildiği bir adrese</small></h1>
+  <nav class="dots" id="dots" aria-label="Adımlar"></nav>
+</header>
+
+<main id="main">
+
+<!-- 0 -->
+<section class="step" data-no="Yol haritası" data-dot="Yol">
+  <div class="steptitle"><span class="no">Yol haritası</span><h2>Defterdeki fonksiyon nasıl uygulama olur?</h2></div>
+  <p class="lead">Streamlit yeni bir yöntem değildir. Defterde yazdığınız öneri fonksiyonu olduğu gibi kalır. Streamlit yalnız girdiyi ekrandan alır ve sonucu ekranda gösterir.</p>
+  <div class="flow">
+    <div class="s"><b>1 · Fonksiyon</b>Defterde çalışan öneri fonksiyonu. Bir girdi alır, bir tablo döndürür.</div>
+    <div class="s"><b>2 · .py dosyası</b>Fonksiyon bir Python dosyasına taşınır. Girdi ve çıktı için <code>st.</code> satırları eklenir.</div>
+    <div class="s"><b>3 · Bilgisayarınız</b><code>streamlit run</code> komutu sayfayı <code>localhost</code> adresinde açar. Yalnız siz görürsünüz.</div>
+    <div class="s"><b>4 · GitHub</b>Dosyalar herkese açık bir depoya yüklenir.</div>
+    <div class="s pub"><b>5 · Community Cloud</b>Uygulama depodan kurulur. Bağlantıyı bilen herkes açar.</div>
+  </div>
+  <div class="two eq">
+    <div class="panel"><h3>Bu sayfadaki adımlar</h3>
+      <table>
+        <tr><th>Adım</th><th>Dosya</th><th>Yeni olan</th></tr>
+        <tr><td>1</td><td>—</td><td>Çalıştırma komutu</td></tr>
+        <tr><td>2</td><td><code>adim0_merhaba.py</code></td><td>Tek kural: dosya baştan sona yeniden çalışır</td></tr>
+        <tr><td>3</td><td><code>adim1_veri.py</code></td><td>Önbellek (cache)</td></tr>
+        <tr><td>4</td><td><code>adim2_urun_tabanli.py</code></td><td>Girdi, fonksiyon, çıktı</td></tr>
+        <tr><td>5</td><td><code>adim2b_korelasyon_esigi.py</code></td><td>Eşik ve boş sonuç</td></tr>
+        <tr><td>6</td><td><code>adim3_yeni_kullanici.py</code></td><td>Form ve ara sonuçlar</td></tr>
+        <tr><td>7</td><td><code>app.py</code></td><td>Sekmelerle birleştirme</td></tr>
+        <tr><td>8–10</td><td>kendi projeniz</td><td>Klasör, GitHub, yayımlama</td></tr>
+      </table>
+    </div>
+    <div class="panel"><h3>Varılacak yer</h3>
+      <p>Derste kurulan uygulamanın yayımlanmış hali şu adrestedir.</p>
+      <p><a href="https://ceng468-oneri.streamlit.app/" target="_blank" rel="noopener">https://ceng468-oneri.streamlit.app/</a></p>
+      <p>Bütün dosyalar ders deposunun <code>Uygulama/</code> klasöründedir. Her dosya bir öncekinin üzerine tek bir yenilik ekler ve tek başına çalışır.</p>
+      <div class="note">Her adımın sonunda turuncu bir <b>Deneyin</b> kutusu vardır. Önce kendiniz deneyin, sonra “Ne görmelisiniz?” satırını açın.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="step" data-no="Adım 1" data-dot="1">
+  <div class="steptitle"><span class="no">Adım 1</span><h2>Çalıştırma komutu<em>streamlit run</em></h2></div>
+  <p class="lead">Streamlit dosyası sıradan bir Python dosyasıdır, ama Python ile değil Streamlit ile çalıştırılır. Komut küçük bir web sunucusu başlatır ve tarayıcıda bir sayfa açar.</p>
+  <div class="two">
+    <div class="panel"><h3>Terminalde, CENG468 klasöründeyken</h3>
+<pre class="kod term"><span class="c"># uv kullanıyorsanız</span>
+uv run streamlit run Uygulama/adim0_merhaba.py
+
+<span class="c"># uv kullanmıyorsanız, önce bir kez kurulum</span>
+pip install streamlit pandas
+python -m streamlit run Uygulama/adim0_merhaba.py</pre>
+      <p>Tarayıcıda <code>http://localhost:8501</code> açılır. Uygulamayı durdurmak için terminalde <kbd>Ctrl</kbd>+<kbd>C</kbd> tuşlarına basılır.</p>
+      <div class="note drop"><b>VS Code'daki ▶ (Run Python File) düğmesi sayfayı açmaz.</b> Düğme dosyayı <code>python dosya.py</code> olarak çalıştırır. Ortada sunucu ve tarayıcı olmadığı için <code>st.</code> satırları çizecek bir sayfa bulamaz, terminal “missing ScriptRunContext” uyarılarıyla dolar.</div>
+    </div>
+    <div class="panel"><h3>Olmazsa</h3>
+      <table>
+        <tr><th>Terminalde</th><th>Ne yapılır</th></tr>
+        <tr><td>missing ScriptRunContext</td><td>Dosya ▶ ile çalıştırılmış. Terminalde <code>streamlit run</code> komutunu yazın.</td></tr>
+        <tr><td>uv: command not found</td><td>VS Code'u tamamen kapatıp açın ya da ikinci yolu (<code>python -m streamlit</code>) kullanın.</td></tr>
+        <tr><td>File does not exist</td><td>Terminal CENG468 klasöründe değil. Önce <code>cd</code> ile klasöre girin.</td></tr>
+        <tr><td>Sayfa 8502'de açıldı</td><td>Önceki uygulama hala çalışıyor. O terminalde <kbd>Ctrl</kbd>+<kbd>C</kbd>.</td></tr>
+        <tr><td>“watchdog” kurma önerisi</td><td>Gerekli değildir, görmezden gelin.</td></tr>
+      </table>
+      <p>Google Colab bu uygulamayı açamaz. Yerel bir Python ortamı gerekir.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Dosyayı bilerek ▶ düğmesiyle çalıştırın ve terminale bakın.</li><li>Sonra aynı dosyayı <code>streamlit run</code> komutuyla çalıştırın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Birincisinde sayfa açılmaz, terminalde arka arkaya “missing ScriptRunContext” uyarıları görünür. İkincisinde terminalde Local URL ve Network URL yazar, tarayıcı kendiliğinden açılır. Uygulama iki durumda da aynıdır, değişen yalnız onu kimin çalıştırdığıdır.</p></details>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="step" data-no="Adım 2" data-dot="2">
+  <div class="steptitle"><span class="no">Adım 2</span><h2>Tek kural: dosya baştan sona yeniden çalışır<em>rerun</em></h2></div>
+  <p class="lead">Defterde hücreleri siz çalıştırırsınız. Streamlit'te kullanıcı bir şeye her dokunduğunda dosyanın tamamı, ilk satırdan son satıra yeniden çalışır. Bundan sonraki her şey bu kurala dayanır.</p>
+  <div class="two">
+    <div class="panel"><h3 class="fn">adim0_merhaba.py</h3>
+<pre class="kod" id="kod0"><span class="ln">st.<b>title</b>("CENG468 · Film öneri uygulaması")</span><span class="ln">st.<b>write</b>("Bu sayfanın tamamı tek bir Python dosyası.")</span><span class="ln">n = st.<b>slider</b>("Kaç öneri istiyorsun?", 1, 20, value=5)</span><span class="ln">st.<b>write</b>(f"Seçtiğin sayı: {n}")</span><span class="ln">st.<b>caption</b>(f"Dosya en son çalıştı: {datetime.now():%H:%M:%S}")</span></pre>
+      <p>Sayfadaki her öğe tek bir satırdır. <code>st.slider</code> hem kaydırıcıyı çizer hem de kullanıcının seçtiği değeri <code>n</code> değişkenine verir.</p>
+      <p class="note">Dosyayı değiştirip kaydettiğinizde sayfanın sağ üstünde <b>Rerun</b> çıkar. Tıklayınca sayfa yeni kodla yenilenir, uygulamayı durdurup başlatmak gerekmez.</p>
+    </div>
+    <div class="panel"><h3>Benzetim: kaydırıcıyı oynatın</h3>
+      <div class="mock">
+        <div class="bar">localhost:8501</div>
+        <div class="t">CENG468 · Film öneri uygulaması</div>
+        <div>Bu sayfanın tamamı tek bir Python dosyasından oluşuyor.</div>
+        <label for="sl0">Kaç öneri istiyorsun?</label>
+        <input type="range" id="sl0" min="1" max="20" value="5">
+        <div>Seçtiğin sayı: <b id="n0">5</b></div>
+        <div class="cap">Dosya en son şu saniyede çalıştı: <span id="t0">—</span></div>
+      </div>
+      <p>Dosya <b id="c0">1</b>. kez çalıştı. Soldaki kodda her satır yeniden çalışırken sarı yanar.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Gerçek uygulamada kaydırıcıyı oynatın ve alttaki saate bakın.</li><li>Dosyada başlık metnini değiştirip kaydedin, sayfada Rerun'a basın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Saat her dokunuşta değişir, yani son satır dahil dosyanın tamamı yeniden çalışmıştır. Kaydırıcı ise 5'e dönmez. Streamlit ekrandaki öğelerin son değerini kendisi saklar ve dosya yeniden çalışırken <code>st.slider</code> satırı bu değeri döndürür. <code>value=5</code> yalnız ilk açılıştaki değerdir.</p></details>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="step" data-no="Adım 3" data-dot="3">
+  <div class="steptitle"><span class="no">Adım 3</span><h2>Veri ve önbellek<em>@st.cache_data</em></h2></div>
+  <p class="lead">Dosya her dokunuşta baştan çalışıyorsa veri de her dokunuşta yeniden okunur. Önbellek, fonksiyonun sonucunu ilk çağrıda saklar ve sonraki çağrılarda dosyayı okumadan saklananı verir.</p>
+  <div class="two">
+    <div class="panel"><h3 class="fn">adim1_veri.py</h3>
+<pre class="kod"><span class="c"># bu dosyanın bulunduğu klasör</span>
+KLASOR = Path(__file__).parent
+VERI = KLASOR / "veri"
+
+<b>@st.cache_data</b>
+def veri_yukle():
+    movie = pd.read_csv(VERI / "movies.csv")
+    rating = pd.read_csv(VERI / "ratings.csv")
+    return movie, rating
+
+<b>@st.cache_data</b>
+def create_user_movie_df():
+    <span class="c"># defterdeki fonksiyonun aynısı</span>
+    ...
+    return user_movie_df</pre>
+      <p>Ekranda üç sayı görünür: 9.742 film, 100.836 puan, 610 kullanıcı. Puan tablosu 606 kullanıcı × 437 filmdir.</p>
+      <p class="note">Veri yolu dosyanın bulunduğu klasöre göre yazılır (<code>Path(__file__).parent</code>). Bilgisayara özgü bir yol (<code>C:&#92;Users&#92;...</code> ya da <code>/Users/...</code>) sunucuda bulunamaz. Bu satır Adım 8'de yeniden karşınıza çıkacak.</p>
+    </div>
+    <div class="panel"><h3>Benzetim: kullanıcı sayfaya dokunuyor</h3>
+      <div class="sim">
+        <label><input type="checkbox" id="cb1" checked> <code>@st.cache_data</code> var</label>
+        <button class="btn primary" id="bt1" type="button">Bir şeye dokun</button>
+        <button class="btn" id="cl1" type="button">Önbelleği temizle</button>
+      </div>
+      <div class="log" id="lg1"></div>
+      <p>Toplam bekleme: <b id="tt1">0,000</b> sn</p>
+      <p style="color:var(--muted);font-size:.9rem">Süreler bu veriyle ölçülen yaklaşık değerlerdir (okuyarak 0,1 sn, önbellekten 0,002 sn).</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Gerçek uygulamada sayfanın üstündeki süreye bakın. “Önbelleği temizle” düğmesine basın ve başka hiçbir şeye dokunmadan süreye yeniden bakın.</li><li>Dosyada iki <code>@st.cache_data</code> satırının başına <code>#</code> koyup kaydedin, arama kutusuna birkaç kez yazın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Önbellekle süre yaklaşık 0,002 saniyedir. Temizledikten hemen sonraki tek çalıştırmada yaklaşık 0,1 saniyeye çıkar, sonra yeniden düşer. Önbellek satırları kapatılınca her tuş vuruşunda 0,1 saniye beklenir. Bu veri küçük olduğu için fark az hissedilir. 300 MB'lık bir veride aynı fark her tıklamada saniyeler demektir.</p></details>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step" data-no="Adım 4" data-dot="4">
+  <div class="steptitle"><span class="no">Adım 4</span><h2>Girdi, fonksiyon, çıktı<em>selectbox · slider · dataframe</em></h2></div>
+  <p class="lead">Bir öneri uygulamasının iskeleti üç parçadır. Girdi ekrandan alınır, defterdeki fonksiyon çağrılır, sonuç gösterilir. Fonksiyonun içinde tek satır değişmez.</p>
+  <div class="two">
+    <div class="panel"><h3 class="fn">adim2_urun_tabanli.py</h3>
+<pre class="kod"><span class="c"># 1 · GİRDİ: fonksiyonun parametreleri ekrandan gelir</span>
+filmler = sorted(user_movie_df.columns)
+secilen = st.<b>selectbox</b>("Film", filmler)
+min_ortak = st.<b>slider</b>("En az ortak puanlayan", 1, 100, 20)
+n = st.<b>slider</b>("Kaç öneri?", 3, 20, 10)
+
+<span class="c"># 2 · FONKSİYON: H11 ürün tabanlı defterindeki fonksiyonun aynısı</span>
+sonuc = item_based_recommender_v2(secilen, user_movie_df,
+                                  min_ortak=min_ortak, n=n)
+
+<span class="c"># 3 · ÇIKTI: tablo ve çubuk grafik</span>
+st.<b>dataframe</b>(sonuc)
+st.<b>bar_chart</b>(sonuc["korelasyon"], horizontal=True)</pre>
+    </div>
+    <div class="panel"><h3>Kendi projenizde aynı kalıp</h3>
+      <table>
+        <tr><th>Parça</th><th>Sizin projenizde</th></tr>
+        <tr><td>Girdi</td><td>Kullanıcının seçtiği öğe, eşik, liste uzunluğu</td></tr>
+        <tr><td>Fonksiyon</td><td>Kendi defterinizdeki öneri fonksiyonu</td></tr>
+        <tr><td>Çıktı</td><td>Öneri tablosu ve varsa bir grafik</td></tr>
+      </table>
+      <p class="note keep">Fonksiyonunuz ekrana <code>print</code> ile yazıyorsa onu bir tablo (<code>DataFrame</code>) <b>döndürecek</b> biçime getirin. Streamlit döndürülen tabloyu gösterir, <code>print</code> çıktısı yalnız terminalde kalır.</p>
+      <p>Kaydırıcının değeri değişince dosya baştan çalışır (Adım 2), veri önbellekten gelir (Adım 3), fonksiyon yeni değerle yeniden çağrılır.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>The Matrix seçiliyken min_ortak değerini 20'den 100'e doğru çekin.</li><li>Anchorman: The Legend of Ron Burgundy (2004) filmini seçin ve min_ortak değerini 43 yapın. Korelasyon sütununa bakın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>min_ortak yükseldikçe aday film azalır. Anchorman ve 43 ile yalnız 6 film kalır ve uygulama bunları “en benzer” diye sıralar: Forrest Gump 0,238, Pirates of the Caribbean 0,159, Fight Club 0,085, Shawshank Redemption 0,040, The Matrix −0,013, Kill Bill −0,135. Bu filmlerin hiçbiri Anchorman'a benzemiyor. Sıralamak önermek değildir. Sorunun çözümü bir sonraki adımdadır.</p></details>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="step" data-no="Adım 5" data-dot="5">
+  <div class="steptitle"><span class="no">Adım 5</span><h2>Eşik ve dürüst boş sonuç<em>min_kor · st.warning</em></h2></div>
+  <p class="lead">Fonksiyona tek bir koşul eklenir: korelasyonu alt sınırın altında kalan film önerilmez. Hiçbir film koşulu geçemezse uygulama bunu kullanıcıya açıkça söyler.</p>
+  <div class="two">
+    <div class="panel"><h3 class="fn">adim2b_korelasyon_esigi.py</h3>
+<pre class="kod"><span class="c"># v2 fonksiyonuna tek koşul eklenir</span>
+def item_based_recommender_v3(movie_name, user_movie_df,
+                              min_ortak=20, <b>min_kor=0.45</b>, n=10):
+    sonuc = item_based_recommender_v2(
+        movie_name, user_movie_df, min_ortak,
+        n=user_movie_df.shape[1])
+    sonuc = sonuc[sonuc["korelasyon"] <b>&gt;= min_kor</b>]
+    return sonuc.head(n)
+
+min_kor = st.slider("En düşük korelasyon", -1.0, 1.0, 0.45, 0.05)
+sonuc = item_based_recommender_v3(secilen, user_movie_df,
+                                  min_ortak, min_kor, n)
+
+<b>if sonuc.empty:</b>
+    st.<b>warning</b>("Bu koşullarla yeterince benzer film yok.")
+else:
+    st.dataframe(sonuc)</pre>
+      <p>İki uygulama yan yana çalıştırılır. İkinci terminal VS Code terminal panelindeki <b>+</b> ile açılır. İkinci uygulama kendiliğinden <code>localhost:8502</code> adresinde açılır.</p>
+    </div>
+    <div class="panel"><h3>Anchorman, min_ortak 43</h3>
+      <table>
+        <tr><th>Film</th><th class="num">Korelasyon</th><th class="num">Ortak</th></tr>
+        <tr><td>Forrest Gump</td><td class="num">0,238</td><td class="num">48</td></tr>
+        <tr><td>Pirates of the Caribbean</td><td class="num">0,159</td><td class="num">43</td></tr>
+        <tr><td>Fight Club</td><td class="num">0,085</td><td class="num">44</td></tr>
+        <tr><td>Shawshank Redemption</td><td class="num">0,040</td><td class="num">45</td></tr>
+        <tr><td>Matrix, The</td><td class="num neg">−0,013</td><td class="num">47</td></tr>
+        <tr><td>Kill Bill: Vol. 1</td><td class="num neg">−0,135</td><td class="num">44</td></tr>
+      </table>
+      <p>Soldaki uygulama (eşiksiz) bu altı filmi listeler. Sağdaki uygulama (min_kor 0,45) “Bu koşullarla yeterince benzer film yok” der.</p>
+      <p class="note keep"><b>Dürüst bir boş sonuç, yanlış bir öneriden iyidir.</b> Projenizde de öneri üretilemeyen durumu kullanıcıya açıklayın.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>İki uygulamada da The Matrix ve min_ortak 20 seçin. Listeleri karşılaştırın.</li><li>İki uygulamada da Anchorman seçin. Önce min_ortak 43, sonra 20 yapın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>The Matrix'te iki liste aynıdır, çünkü listedeki en düşük korelasyon (0,497) zaten 0,45'in üstündedir. Anchorman ve 43'te sol liste altı ilgisiz film verir, sağ taraf boş sonuç bildirir. min_ortak 20'ye inince iki liste yeniden aynı olur (Batman 0,645'ten Shaun of the Dead 0,455'e). İki eşik birbirini dengeler. Projenizde seçtiğiniz her eşiği kendi verinizle gerekçelendirmeniz beklenir.</p></details>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="step" data-no="Adım 6" data-dot="6">
+  <div class="steptitle"><span class="no">Adım 6</span><h2>Form ve ara sonuçlar<em>st.form · st.metric · st.expander</em></h2></div>
+  <p class="lead">Yeni kullanıcı on filme puan verir. Her puanda dosyanın yeniden çalışması istenmez. Form içindeki öğeler değişince dosya çalışmaz, yalnız düğmeye basılınca çalışır.</p>
+  <div class="two">
+    <div class="panel"><h3 class="fn">adim3_yeni_kullanici.py</h3>
+<pre class="kod"><b>with st.form("puanlar"):</b>
+    secimler = {}
+    for film in sorulacak:        <span class="c"># en çok puanlanan 10 film</span>
+        secimler[film] = st.select_slider(
+            film, ["izlemedim", 1, 2, 3, 4, 5])
+    gonder = st.<b>form_submit_button</b>("Öneri getir")
+
+<b>if gonder:</b>
+    oneriler, bilgi = user_based_recommender_yeni(
+        puanlar, user_movie_df, threshold, ratio, min_komsu)
+
+    <span class="c"># ara sonuçlar: defterdeki adımların sayıları</span>
+    k1, k2, k3 = st.columns(3)
+    k1.<b>metric</b>("Puanladığın film", bilgi["film"])
+    k2.<b>metric</b>("Aday kullanıcı", bilgi["aday"])
+    k3.<b>metric</b>("Komşu", bilgi["komsu"])
+
+    st.dataframe(oneriler)
+    with st.<b>expander</b>("Komşuların kimler?"):
+        <span class="c"># userId, corr, ortak_film</span>
+        st.dataframe(bilgi["komsular"])</pre>
+    </div>
+    <div class="panel"><h3>Defterdeki fonksiyondan üç fark</h3>
+      <ol>
+        <li>Yeni kullanıcı puan tablosunda yoktur. Önce onun puanları tabloya yeni bir satır olarak eklenir.</li>
+        <li>İzlediği filmler veri dosyasından değil, formda verdiği puanlardan gelir.</li>
+        <li>Fonksiyon yalnız öneri listesini değil ara sonuçları da döndürür (aday sayısı, komşu sayısı, komşular tablosu).</li>
+      </ol>
+      <div class="mock">
+        <div class="metric"><div><span>Puanladığın film</span><b>2</b></div><div><span>Aday kullanıcı</span><b>156</b></div><div><span>Komşu</span><b>56</b></div></div>
+        <div class="cap">Yalnız Terminator 2'ye 1 ve Braveheart'a 5 verildiğinde</div>
+      </div>
+      <p class="note">Ara sonuçları göstermek kullanıcıya değil size yarar. Listenin neden öyle çıktığını ancak bu sayılara bakarak anlarsınız.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Yalnız iki filme puan verin: Terminator 2'ye 1, Braveheart'a 5. “Öneri getir”e basın ve “Komşuların kimler?” kutusunu açın.</li><li>On filmin hepsine 4 verin.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Birincisinde 56 komşunun hepsinin korelasyonu 1,000 ve ortak film sayısı 2'dir. İki noktadan her zaman bir doğru geçer, bu yüzden Braveheart'a Terminator 2'den yüksek puan veren herkes 1 alır. Bu komşular zevki size benzeyen kullanıcılar değil, iki filmde puanı sizinkiyle aynı yönde değişen kullanıcılardır. İkincisinde 177 aday vardır ama komşu sayısı 0'dır. Puanların hepsi aynı olduğu için korelasyon hesaplanamaz ve uygulama bunu açıklar.</p></details>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="step" data-no="Adım 7" data-dot="7">
+  <div class="steptitle"><span class="no">Adım 7</span><h2>Sekmelerle birleştirme<em>st.tabs</em></h2></div>
+  <p class="lead">İki yöntem tek dosyada, iki sekmede toplanır. Final projesinde de iki yönteminizin önerileri aynı uygulamada görülebilmelidir.</p>
+  <div class="two">
+    <div class="panel"><h3 class="fn">app.py</h3>
+<pre class="kod">st.<b>set_page_config</b>(page_title="CENG468 Film Öneri", layout="wide")
+st.title("CENG468 · Film öneri uygulaması")
+
+<span class="c"># veri ve fonksiyonlar: önceki adımlardaki ile aynı</span>
+
+sekme1, sekme2 = st.<b>tabs</b>(["Film seç (ürün tabanlı)",
+                          "Sen puanla (kullanıcı tabanlı)"])
+
+<b>with sekme1:</b>
+    <span class="c"># Adım 5'teki girdi, fonksiyon, çıktı</span>
+
+<b>with sekme2:</b>
+    <span class="c"># Adım 6'daki form ve ara sonuçlar</span></pre>
+<pre class="kod term">uv run streamlit run Uygulama/app.py</pre>
+    </div>
+    <div class="panel"><h3>Hangi öğe ne işe yarar?</h3>
+      <table>
+        <tr><th>Öğe</th><th>İşi</th></tr>
+        <tr><td><code>st.title</code>, <code>st.write</code>, <code>st.caption</code></td><td>Metin</td></tr>
+        <tr><td><code>st.selectbox</code>, <code>st.slider</code>, <code>st.text_input</code></td><td>Girdi almak</td></tr>
+        <tr><td><code>st.dataframe</code>, <code>st.bar_chart</code>, <code>st.metric</code></td><td>Sonuç göstermek</td></tr>
+        <tr><td><code>st.warning</code>, <code>st.error</code>, <code>st.info</code></td><td>Kullanıcıya açıklama</td></tr>
+        <tr><td><code>st.columns</code>, <code>st.tabs</code>, <code>st.expander</code></td><td>Sayfa düzeni</td></tr>
+        <tr><td><code>st.form</code></td><td>Girdileri tek seferde göndermek</td></tr>
+        <tr><td><code>@st.cache_data</code></td><td>Pahalı işi bir kez yapmak</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li><code>app.py</code> dosyasını çalıştırın. İkinci sekmede birkaç puan verip öneri alın, sonra birinci sekmeye geçip film değiştirin ve ikinci sekmeye dönün.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>İkinci sekmedeki öneri listesi kaybolmuştur, puanlarınız ise yerinde durur. Birinci sekmede film değişince dosya baştan çalışmıştır (Adım 2). Formdaki seçimleri Streamlit saklar, ama “Öneri getir” düğmesi yalnız basıldığı çalıştırmada <code>True</code> döner. Bu bir hata değil, tek kuralın sonucudur.</p></details>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="step" data-no="Adım 8" data-dot="8">
+  <div class="steptitle"><span class="no">Adım 8 · kendi projeniz</span><h2>Klasörü hazırlama<em>requirements.txt</em></h2></div>
+  <p class="lead">Sunucu sizin bilgisayarınızı tanımaz. Uygulamanın çalışması için gereken her şey klasörün içinde olmalıdır: kod, veri ve paket listesi.</p>
+  <div class="two">
+    <div class="panel"><h3>Önerilen klasör</h3>
+<pre class="kod">ceng468-proje/
+├── app.py              <span class="c"># adı farklı olabilir</span>
+├── <b>requirements.txt</b>    <span class="c"># import edilen paketler, her satırda biri</span>
+├── README.md           <span class="c"># uygulama ne yapar, yerelde nasıl çalışır</span>
+└── veri/
+    └── ...csv</pre>
+<pre class="kod"><span class="c"># requirements.txt (ders uygulamasındaki örnek)</span>
+streamlit
+pandas&gt;=2.0</pre>
+<pre class="kod"><span class="c"># veri yolu kodun bulunduğu klasöre göre yazılır</span>
+from pathlib import Path
+KLASOR = Path(__file__).parent
+df = pd.read_csv(<b>KLASOR / "veri" / "ratings.csv"</b>)</pre>
+    </div>
+    <div class="panel"><h3>Dikkat edilecekler</h3>
+      <ul>
+        <li>Python ile birlikte gelen modüller (<code>os</code>, <code>pathlib</code>, <code>datetime</code>) paket listesine yazılmaz.</li>
+        <li>Paketin kurulum adı ile <code>import</code> adı farklı olabilir. <code>import sklearn</code> için dosyaya <code>scikit-learn</code> yazılır.</li>
+        <li>GitHub'ın web sayfasından yüklenen her dosya en çok 25 MB olabilir.</li>
+        <li>Veri daha büyükse ya da kullanım koşulları yeniden dağıtıma izin vermiyorsa örneklem ya da önceden hesaplanmış bir özet tablo kullanılır ve bu raporda açıklanır.</li>
+      </ul>
+      <p class="note warn">Yayımlamadan önce uygulama bilgisayarınızda <code>streamlit run</code> ile hatasız çalışmalıdır. Yerelde çalışmayan uygulama sunucuda da çalışmaz.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Kendi uygulama dosyanızın başındaki <code>import</code> satırlarını okuyun ve <code>requirements.txt</code> dosyanızı yazın.</li><li>Kodunuzda <code>C:&#92;</code>, <code>/Users/</code> ya da <code>/home/</code> ile başlayan bir yol arayın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Paket listesinde <code>streamlit</code> ve <code>pandas</code> ile birlikte kullandığınız öteki paketler (örneğin <code>mlxtend</code>, <code>scikit-learn</code>) yer almalıdır. Kodda bilgisayara özgü tek bir yol bile kalmamalıdır. Sunucuda en sık görülen iki hata bu iki eksikten doğar.</p></details>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="step" data-no="Adım 9" data-dot="9">
+  <div class="steptitle"><span class="no">Adım 9 · kendi projeniz</span><h2>GitHub'a yükleme<em>git komutu gerekmez</em></h2></div>
+  <p class="lead">Community Cloud uygulamayı bir GitHub deposundan kurar. Depo herkese açık (Public) olmalıdır. Dosyalar web sayfasından sürükleyip bırakılarak yüklenebilir.</p>
+  <div class="two eq">
+    <div class="panel"><h3>Adımlar</h3>
+      <ol>
+        <li><b>github.com</b> adresinde oturum açın. Hesabınız yoksa ücretsiz bir hesap açın.</li>
+        <li>Sağ üstteki <b>+</b> menüsünden <b>New repository</b> seçin.</li>
+        <li>Depoya bir ad verin (örneğin <code>ceng468-proje</code>), <b>Public</b> seçin, <b>Add a README file</b> kutusunu işaretleyin, <b>Create repository</b> düğmesine basın.</li>
+        <li>Deponun sayfasında <b>Add file → Upload files</b> seçin. Dosyaları ve <code>veri/</code> klasörünü sayfaya sürükleyip bırakın.</li>
+        <li>Sayfanın altındaki <b>Commit changes</b> düğmesine basın.</li>
+      </ol>
+    </div>
+    <div class="panel"><h3>Bilmeniz gerekenler</h3>
+      <ul>
+        <li>Tek seferde en çok 100 dosya yüklenebilir.</li>
+        <li>Bir dosyayı değiştirdiğinizde aynı yolla yeniden yükleyin. Aynı adlı dosyanın yerine yenisi geçer.</li>
+        <li>Git kullanmayı bilenler aynı işi <code>git add</code>, <code>git commit</code> ve <code>git push</code> komutlarıyla yapabilir.</li>
+        <li>Depo herkese açıktır. İçine kişisel bilgi ya da şifre koymayın.</li>
+      </ul>
+      <p class="note">Final tesliminde raporun ilk sayfasında iki bağlantı istenir: uygulamanın adresi ve bu deponun adresi.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Yükledikten sonra deponun sayfasında <code>veri</code> klasörüne tıklayın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Klasörün içinde veri dosyalarınız görünmelidir. Klasör yoksa ya da boşsa sürükleme sırasında yalnız dosyalar yüklenmiş, klasör yüklenmemiştir. Uygulama bu durumda sunucuda <code>FileNotFoundError</code> verir.</p></details>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="step" data-no="Adım 10" data-dot="10">
+  <div class="steptitle"><span class="no">Adım 10 · kendi projeniz</span><h2>Yayımlama<em>share.streamlit.io</em></h2></div>
+  <p class="lead">Streamlit Community Cloud ücretsizdir. Depoyu okur, paket listesindeki paketleri kurar ve uygulamayı herkesin açabileceği bir adreste çalıştırır.</p>
+  <div class="two eq">
+    <div class="panel"><h3>Adımlar</h3>
+      <ol>
+        <li><b>share.streamlit.io</b> adresinde <b>Continue with GitHub</b> ile oturum açın ve istenen izni verin.</li>
+        <li><b>Create app</b> düğmesine basın, <b>Deploy a public app from GitHub</b> seçeneğini seçin.</li>
+        <li>Formu doldurun (sağdaki tablo).</li>
+        <li><b>Advanced settings</b> altında bilgisayarınızda kullandığınız Python sürümünü seçin.</li>
+        <li><b>Deploy</b> düğmesine basın. Kurulum birkaç dakika sürer.</li>
+        <li>Sağ alttaki <b>Manage app</b> panelinde kurulum günlüğü görünür. Hata olursa önce bu günlüğe bakın.</li>
+      </ol>
+    </div>
+    <div class="panel"><h3>Form</h3>
+      <table>
+        <tr><th>Alan</th><th>Ne yazılır</th></tr>
+        <tr><td>Repository</td><td><code>kullaniciadiniz/ceng468-proje</code></td></tr>
+        <tr><td>Branch</td><td><code>main</code></td></tr>
+        <tr><td>Main file path</td><td><code>app.py</code>. Dosya alt klasördeyse klasörüyle birlikte yazılır (ders deposunda <code>Uygulama/app.py</code>). Büyük ve küçük harf ayrımı vardır.</td></tr>
+        <tr><td>App URL</td><td>Adresin ilk kısmı, örneğin <code>ceng468-proje-ogrencino</code></td></tr>
+      </table>
+      <p class="note keep">GitHub'daki dosyaları değiştirdiğinizde uygulama birkaç dakika içinde kendiliğinden yeniden kurulur.</p>
+    </div>
+  </div>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Uygulamanız açılınca adresi telefonunuzdan ve bir arkadaşınızın bilgisayarından açın.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Uygulama her cihazda açılmalıdır. <code>localhost</code> adresi yalnız sizin bilgisayarınızda çalışıyordu, bu adres herkese açıktır. Önbellek bütün ziyaretçiler için ortaktır, seçimler (film, kaydırıcı, puanlar) her ziyaretçiye özeldir.</p></details>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="step" data-no="Olmazsa" data-dot="Olmazsa">
+  <div class="steptitle"><span class="no">Olmazsa</span><h2>Sık karşılaşılan sorunlar</h2></div>
+  <p class="lead">Bilgisayarınızda çalışan bir uygulama sunucuda çalışmıyorsa neden büyük olasılıkla aşağıdaki dört satırdan biridir.</p>
+  <div class="panel">
+    <table>
+      <tr><th>Ekranda ya da günlükte</th><th>Nedeni</th><th>Çözüm</th></tr>
+      <tr><td><code>ModuleNotFoundError: No module named ...</code></td><td>Paket <code>requirements.txt</code> dosyasında yok</td><td>Paketi dosyaya ekleyip yeniden yükleyin</td></tr>
+      <tr><td><code>FileNotFoundError</code></td><td>Kodda bilgisayara özgü bir yol var ya da veri depoya yüklenmemiş</td><td>Göreli yol kullanın, veri klasörünü yükleyin</td></tr>
+      <tr><td>Uygulama çok yavaş açılıyor ya da bellek hatası veriyor</td><td>Veri büyük ya da her etkileşimde aynı hesap yeniden yapılıyor</td><td><code>@st.cache_data</code>, örneklem ya da önceden hesaplanmış tablo</td></tr>
+      <tr><td>This app has gone to sleep due to inactivity</td><td>12 saat boyunca kimse açmayan uygulama uykuya alınır</td><td>“Yes, get this app back up!” düğmesine basın, uygulama birkaç dakikada açılır</td></tr>
+    </table>
+  </div>
+  <p class="note warn">Yayımlamayı son güne bırakmayın. İlk kurulumda çıkan bir paket ya da yol hatasını düzeltmek için birkaç deneme gerekebilir.</p>
+  <div class="dene"><h3>Deneyin</h3>
+    <ol><li>Yayımlanmış uygulamanızda <b>Manage app</b> panelini açın ve günlüğün son satırlarını okuyun.</li></ol>
+    <details><summary>Ne görmelisiniz?</summary><p>Kurulum başarılıysa günlükte paketlerin kurulduğu ve uygulamanın başladığı satırlar yer alır. Hata varsa hatanın adı (yukarıdaki tablonun ilk sütunu) günlüğün son satırlarında yazar.</p></details>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="step" data-no="Kontrol listesi" data-dot="Liste">
+  <div class="steptitle"><span class="no">Kontrol listesi</span><h2>Final teslimi için uygulama</h2></div>
+  <p class="lead">Final teslimi 06.01.2027 Çarşamba 23.59'a kadar EDS üzerinden yapılır. Ayrıntılar Proje ve Final Çalışması Yönergesindedir. Bu liste yalnız uygulama kısmını özetler.</p>
+  <div class="two eq">
+    <div class="panel"><h3>Uygulama</h3>
+      <ul class="chk">
+        <li>Uygulama Streamlit Community Cloud'da yayımlanmış ve bağlantıyla açılıyor.</li>
+        <li>İki yöntemin önerileri uygulamada görülebiliyor.</li>
+        <li>Öneri üretilemeyen durumda kullanıcıya açıklama yapılıyor.</li>
+        <li>Seçilen eşikler kendi verinizle gerekçelendirilmiş (raporda).</li>
+        <li>Uygulama notlar açıklanana kadar silinmeyecek.</li>
+      </ul>
+    </div>
+    <div class="panel"><h3>Depo ve rapor</h3>
+      <ul class="chk">
+        <li>Kod herkese açık bir GitHub deposunda.</li>
+        <li>Depoda <code>README</code> ve <code>requirements.txt</code> var.</li>
+        <li>Veri yolları göreli yazılmış.</li>
+        <li>Raporun ilk sayfasında uygulamanın ve deponun bağlantısı var.</li>
+        <li>Teslimden bir gün önce bağlantı başka bir cihazdan açılıp denendi.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Bu sayfadaki adımların yazılı hali ders deposunda <code>Uygulama/BENIOKU.md</code> dosyasındadır.</p>
+</section>
+
+</main>
+
+<footer>
+  <span class="hint"><kbd>←</kbd> <kbd>→</kbd> ile adım değiştirilir</span>
+  <button type="button" class="btn" id="prev">← Önceki</button>
+  <button type="button" class="btn primary" id="next">Sonraki →</button>
+</footer>
+</div>
+
+<script>
+// Adımlar arasında gezinme. Sayfa her açılışta yol haritasından başlar, tarayıcıda hiçbir şey saklanmaz.
+const steps = [...document.querySelectorAll(".step")];
+const dots = document.getElementById("dots");
+let cur = 0;
+steps.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = s.dataset.dot; b.title = s.querySelector("h2").firstChild.textContent.trim();
+  if (i === 8 || i === 11) b.className = "grp";
+  b.addEventListener("click", () => go(i));
+  dots.appendChild(b);
+});
+function go(i) {
+  cur = Math.max(0, Math.min(steps.length - 1, i));
+  steps.forEach((s, k) => s.classList.toggle("on", k === cur));
+  [...dots.children].forEach((b, k) => k === cur ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === steps.length - 1;
+  window.scrollTo(0, 0);
+}
+document.getElementById("prev").addEventListener("click", () => go(cur - 1));
+document.getElementById("next").addEventListener("click", () => go(cur + 1));
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") go(cur + 1);
+  if (e.key === "ArrowLeft") go(cur - 1);
+});
+
+// Adım 2 benzetimi: kaydırıcıya her dokunuşta "dosya" baştan sona yeniden çalışır.
+const lines = [...document.querySelectorAll("#kod0 .ln")];
+let runs = 0;
+const saat = () => new Date().toLocaleTimeString("tr-TR", {hour12: false});
+function rerun() {
+  runs += 1;
+  document.getElementById("c0").textContent = runs;
+  document.getElementById("n0").textContent = document.getElementById("sl0").value;
+  document.getElementById("t0").textContent = saat();
+  lines.forEach((l, k) => { l.classList.remove("flash"); setTimeout(() => l.classList.add("flash"), 70 * k); setTimeout(() => l.classList.remove("flash"), 70 * k + 420); });
+}
+document.getElementById("sl0").addEventListener("input", rerun);
+rerun();
+
+// Adım 3 benzetimi: önbellek varken yalnız ilk çalıştırma yavaştır.
+let dolu = false, toplam = 0, sayac = 0;
+const lg = document.getElementById("lg1");
+const tr = x => x.toFixed(3).replace(".", ",");
+function dokun() {
+  const onbellek = document.getElementById("cb1").checked;
+  const yavas = !(onbellek && dolu);
+  const sure = yavas ? 0.100 : 0.002;
+  if (onbellek) dolu = true;
+  toplam += sure; sayac += 1;
+  const p = document.createElement("div");
+  p.className = yavas ? "slow" : "fast";
+  p.textContent = sayac + ". çalıştırma · " + tr(sure) + " sn · " + (yavas ? "veri dosyadan okundu" : "veri önbellekten geldi");
+  lg.appendChild(p);
+  while (lg.children.length > 6) lg.removeChild(lg.firstChild);
+  document.getElementById("tt1").textContent = tr(toplam);
+}
+document.getElementById("bt1").addEventListener("click", dokun);
+document.getElementById("cl1").addEventListener("click", () => { dolu = false; const p = document.createElement("div"); p.textContent = "önbellek temizlendi"; lg.appendChild(p); while (lg.children.length > 6) lg.removeChild(lg.firstChild); });
+document.getElementById("cb1").addEventListener("change", () => { dolu = false; });
+
+go(0);
+</script>
+</body>
+</html>
